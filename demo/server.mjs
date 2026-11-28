@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, randomBytes, createHmac, timingSafeEqual } from 'node:crypto'
 
 const base = new URL(process.env.RICE_URL || 'https://xjdao.net')
 if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw new Error('RICE_URL must be an HTTP(S) origin without credentials')
@@ -22,10 +22,64 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c])
 
-async function rice(path, body) {
+const faucetApp = process.env.DEMO_FAUCET_APP_ID
+const faucetKey = process.env.DEMO_FAUCET_APP_KEY
+const handoffKey = process.env.DEMO_FAUCET_HANDOFF_KEY
+const siteOrigin = 'https://point-demo.xjdao.net'
+const cookie = (name, value, seconds) => `__Host-${name}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`
+function readCookie(req, name) {
+  return (req.headers.cookie || '').split('; ').find(part => part.startsWith('__Host-' + name + '='))?.split('=')[1]
+}
+function sign(purpose, payload) {
+  return createHmac('sha256', handoffKey).update('point-demo-' + purpose + ':' + payload).digest('base64url')
+}
+function verify(purpose, value) {
+  const parts = (value || '').split('.')
+  if (parts.length !== 2 || !/^[A-Za-z0-9_-]{43}$/.test(parts[1])) return null
+  if (!timingSafeEqual(Buffer.from(parts[1]), Buffer.from(sign(purpose, parts[0])))) return null
+  const data = JSON.parse(Buffer.from(parts[0], 'base64url').toString())
+  return data.exp > Date.now() && /^[2-7a-z]{13}$/.test(data.id) ? data : null
+}
+async function faucet(req, res, path) {
+  if (!faucetApp || !faucetKey || !handoffKey) return page(res, 503, '<p>领取暂未开放。</p>')
+  if (req.method === 'GET' && path === '/faucet/login') {
+    const state = randomBytes(32).toString('hex')
+    res.writeHead(303, { location: new URL('/point-demo-connect?state=' + state, base).href,
+      'set-cookie': cookie('demo-state', state, 600), 'cache-control': 'no-store' })
+    return res.end()
+  }
+  if (req.method === 'POST' && path === '/faucet/callback') {
+    if (req.headers.origin !== base.origin) return page(res, 403, '<p>登录来源无效。</p>')
+    let body = ''
+    for await (const chunk of req) {
+      body += chunk
+      if (body.length > 4096) return page(res, 413, '<p>登录请求过长。</p>')
+    }
+    const proof = verify('handoff', new URLSearchParams(body).get('ticket'))
+    if (!proof || !proof.state || proof.state !== readCookie(req, 'demo-state')) return page(res, 403, '<a href="/faucet/login">登录已过期，重新登录</a>')
+    const payload = Buffer.from(JSON.stringify({ id: proof.id, handle: proof.handle, exp: Date.now() + 600000 })).toString('base64url')
+    res.writeHead(303, { location: '/faucet', 'cache-control': 'no-store', 'set-cookie': [
+      cookie('demo-state', '', 0), cookie('demo-user', payload + '.' + sign('session', payload), 600)] })
+    return res.end()
+  }
+  const user = verify('session', readCookie(req, 'demo-user'))
+  const home = '<p><a href="/">返回积分商店</a></p>'
+  if (req.method === 'GET' && path === '/faucet') return page(res, 200,
+    '<h2>领取 Demo 积分</h2><p>每个账号限领一次 10 DEMO。</p>' + (user ?
+    '<p>领取账号：' + escape(user.handle) + '</p><form method="post" action="/faucet/claim"><button>领取 10 DEMO</button></form>' :
+    '<a href="/faucet/login">使用 xjdao 账号登录</a>') + home)
+  if (req.method === 'POST' && path === '/faucet/claim') {
+    if (req.headers.origin !== siteOrigin || !user) return page(res, 403, '<a href="/faucet">返回领取页重新登录</a>')
+    const result = await rice('/v1/faucet-apps/' + encodeURIComponent(faucetApp) + '/claims', { user_id: user.id }, faucetKey)
+    return page(res, 200, '<p>已领取 ' + escape(result.amount) + ' DEMO。交易编号：<code>' + escape(result.transaction_id) + '</code></p>' + home)
+  }
+  return page(res, 404, '<p>页面不存在。</p>')
+}
+
+async function rice(path, body, key = credential) {
   const response = await fetch(new URL(path, base), {
     method: body ? 'POST' : 'GET',
-    headers: { authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+    headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
     body: body && JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(10000),
@@ -46,10 +100,11 @@ function page(res, status, content) {
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost')
+    if (url.pathname === '/faucet' || url.pathname.startsWith('/faucet/')) return await faucet(req, res, url.pathname)
     if (req.method === 'GET' && url.pathname === '/') {
       const draft = randomUUID()
       orders.set(draft, { draft })
-      return page(res, 200, '<p><a href="' + escape(new URL('/demo-faucet', base).href) + '">领取 10 Demo 积分</a></p><p>社区活动纪念卡 · 10 积分</p><form method="post" action="' + prefix + '/buy/' + draft + '"><button>前往 Rice 付款</button></form>')
+      return page(res, 200, '<p><a href="https://point-demo.xjdao.net/faucet">领取 10 Demo 积分</a></p><p>社区活动纪念卡 · 10 积分</p><form method="post" action="' + prefix + '/buy/' + draft + '"><button>前往 Rice 付款</button></form>')
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/buy/')) {

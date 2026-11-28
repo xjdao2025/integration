@@ -15,13 +15,13 @@ Content-Type: application/json
 {"name":"Point Demo Faucet","point_id":"3mzxroabg7i5s","budget":1000,"amount":10}
 ```
 
-注册、创建独立钱包和从默认钱包拨款在同一数据库事务内完成。成功响应的 data 含 id、wallet_id 和 credential。保存应用 ID 与凭证到服务端密钥存储。生产 Demo 的 rice-front 服务读取 DEMO_FAUCET_APP_ID 与 DEMO_FAUCET_APP_KEY。其他应用可自行命名环境变量。其他资产和活动使用自己的 point_id、名称、正整数预算及单人额度。
+注册、创建独立钱包和从默认钱包拨款在同一数据库事务内完成。成功响应的 data 含 id、wallet_id 和 credential。保存应用 ID 与凭证到服务端密钥存储。独立站的 Demo 服务端读取 DEMO_FAUCET_APP_ID 与 DEMO_FAUCET_APP_KEY。其他应用可自行命名环境变量。其他资产和活动使用自己的 point_id、名称、正整数预算及单人额度。
 
 同一所有者对同一资产重复登记相同名称会返回 409；可先 GET /api/faucet-apps 检查已有应用。若首次响应丢失，通过所有者接口轮换凭证恢复接入。列表包含已发放累计值 distributed。预算用尽后结束活动，即使另外向该钱包转账，已登记的发放上限仍有效。
 
 ## 第三方服务端发放
 
-从可信的账号绑定取得领取人的 Rice 用户 ID。Point Demo 在 xjdao 登录页恢复会话后，由 rice-front 服务端向 GET /api/users/me 查询 ID。其他应用应先完成自己的用户与 Rice 账号的绑定。应用凭证有为指定 Rice 用户发放的权限，仅保存在服务端。
+从可信的账号绑定取得领取人的 Rice 用户 ID。Point Demo 在 xjdao 登录页恢复会话后，由 rice-front 服务端向 GET /api/users/me 查询 ID。主站向固定的独立站回调 POST 有效期 60 秒的签名身份票据；独立站核对发起浏览器的随机 state 后设置自己的短期会话，并在独立站完成领取。两端服务使用共享的随机密钥 `DEMO_FAUCET_HANDOFF_KEY`，Rice 登录令牌只提交给主站。其他应用应先完成自己的用户与 Rice 账号的绑定。应用凭证有为指定 Rice 用户发放的权限，仅保存在服务端。
 
 ```http
 POST /v1/faucet-apps/<app_id>/claims
@@ -41,8 +41,8 @@ Content-Type: application/json
 
 直接体验已上线的流程只需要一个 xjdao 账号。自建应用可用同一流程验收，将入口、凭证和返回域名换成自己的配置。
 
-1. 打开[积分商店](https://point-demo.xjdao.net/)，点击「领取 10 Demo 积分」，在 [xjdao Faucet](https://xjdao.net/demo-faucet) 登录。首次验收选用尚未从该应用领取过的账号，并记下其 DEMO 余额。
-2. 核对领取账号，点击「领取 10 DEMO」。记录交易号，确认钱包增加 10 DEMO。刷新领取页，用同一账号再点一次。应返回相同交易号，余额仍只增加 10。应用所有者可以用列表接口核对 distributed 只增加了 10。
+1. 打开[积分商店](https://point-demo.xjdao.net/)，点击「领取 10 Demo 积分」，在 [xjdao Faucet](https://point-demo.xjdao.net/faucet) 登录。首次验收选用尚未从该应用领取过的账号，并记下其 DEMO 余额。
+2. 核对领取账号，点击「领取 10 DEMO」。记录交易号，确认钱包增加 10 DEMO。重新打开独立站领取页，用同一账号再点一次。应返回相同交易号，余额仍只增加 10。应用所有者可以用列表接口核对 distributed 只增加了 10。
 3. 点击「返回积分商店」，选择 10 积分纪念卡并点击「前往 Rice 付款」。商店服务端调用 `POST /v1/payment-intents`，保存外部订单号与 Rice 订单 ID 的对应关系，再把浏览器送到响应的 checkout_url。确认收银台里的付款账号就是领取账号，核对资产 DEMO、金额 10 和收款方后确认付款。
 4. 点击「返回应用」。线上返回地址为 `https://point-demo.xjdao.net/return?rice_order_id=<订单ID>`。商店服务端使用 **RICE_PAYMENT_KEY** 调用 `GET /v1/payment-intents/<订单ID>`，核对本地订单、资产、收款钱包、金额、succeeded 状态和交易号。自建商店应显式配置资产和收款钱包校验。验收时确认页面显示「已付款，纪念卡已发放。」及付款交易号；付款账号余额回到领取前的数值。
 5. 刷新返回页，应看到相同付款交易号；正式商店还应查交付记录，确认只有一次发货。

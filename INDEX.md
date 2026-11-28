@@ -2,7 +2,7 @@
 
 面向需要接入 Semi 登录、乡建文章分享、积分支付或 Faucet 定额发放的第三方应用及开发 Agent。各项能力可独立接入。若同一应用同时接入登录和支付，建议先完成自己的账号会话与订单归属，再接支付。文章分享可以并行。
 
-**体验线上 Demo**：从[商店](https://point-demo.xjdao.net/)进入[领取页](https://xjdao.net/demo-faucet)，领取 10 DEMO，再回商店支付 10 DEMO。[领取、重复领取及付款回跳验收步骤](faucet-app-wallet.md#从领取到付款返回)
+**体验线上 Demo**：从[商店](https://point-demo.xjdao.net/)进入[领取页](https://point-demo.xjdao.net/faucet)，领取 10 DEMO，再回商店支付 10 DEMO。[领取、重复领取及付款回跳验收步骤](faucet-app-wallet.md#从领取到付款返回)
 
 ## 接入顺序
 
