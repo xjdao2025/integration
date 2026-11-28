@@ -1,0 +1,38 @@
+xjdao-article-sharing.md
+  s_a07209c72284cc::t_625c2603030664 5,88
+semi-oauth-login.md
+  s_a07209c72284cc::t_625c2603030664 5,29,31,62,91,111,118,134,139
+point-payments.md
+  s_a07209c72284cc::t_625c2603030664 1-329
+README.md
+  s_a07209c72284cc::t_625c2603030664 1,3,5,7-11,13
+faucet-app-wallet.md
+  s_a07209c72284cc::t_625c2603030664 3
+  s_a07209c72284cc::t_a7ffb27be01dbc 42
+INDEX.md
+  s_a07209c72284cc::t_625c2603030664 3,13-14,16,59
+xjdao-oauth-login.md
+  s_a07209c72284cc::t_625c2603030664 1-35
+demo/semi.mjs
+  s_a07209c72284cc::t_a3dad6846a32df 5-9,11-14,17,32-35,40,45,49,53,55,57,59-60,64,70,72,75,81,87,89,91,96-113
+demo/server.mjs
+  s_a07209c72284cc::t_61106d5de99eb6 1,101-103,108,114
+openapi.json
+  s_a07209c72284cc::t_2ce923143fd653 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16efd136a228fb1d90ce0979363d78b345b61557",
+  "prompts": {},
+  "sessions": {
+    "s_a07209c72284cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21e0d-4a55-7f03-9a4c-5992a5bbc70c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
