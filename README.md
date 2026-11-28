@@ -290,20 +290,20 @@ curl --fail-with-body --silent --show-error \
 
 ## 7. 运行当前 Demo
 
-源码、README 和环境变量说明均维护在 rice-front 的 `examples/point-payment-demo` 目录。[Demo GitHub 目录](demo/server.mjs)，[完整服务端实现](demo/server.mjs)
+线上商店已部署在 [point-demo.xjdao.net](https://point-demo.xjdao.net/)，登记的付款返回地址为 `https://point-demo.xjdao.net/return`。可先领 10 DEMO，再用同一 xjdao 账号支付 10 DEMO。领取重试、付款查单和返回结果的逐步验收见[应用钱包接入与端到端验证](faucet-app-wallet.md#从领取到付款返回)。
 
-Node.js 22+ 可直接运行，无第三方依赖。先在注册页为自己的收款账号创建应用，返回地址使用自己部署的 Demo 域名。
+Demo 是独立的 Node.js 商户应用。以 `https://point-demo.example.org` 为示例域名，浏览器从该域名的根路径打开商店，付款时跳转到 xjdao 收银台，付款后回到商户的 `/return`。商户服务端凭支付应用密钥查单并核对交易结果。[服务端源码](demo/server.mjs)
+
+1. 将实际域名指向 Demo 的反向代理并配置 HTTPS。把该域名的所有路径原样转发至 Demo 服务，保留查询参数。根路径部署时保持 `DEMO_PATH` 为空。
+2. 在 Rice 注册支付应用，登记完整返回地址，例如 `https://point-demo.example.org/return`。将该应用的 `RICE_PAYMENT_KEY` 注入 Demo 服务端。`RICE_URL` 指向 Rice，例如 `https://xjdao.net`。
+3. 使用 Node.js 22+ 运行 `node demo/server.mjs`（默认监听 `127.0.0.1:19500`），或从仓库根目录构建并运行独立容器：
 
 ```sh
-cd demo
-export RICE_URL=https://xjdao.net
-# 先通过安全方式设置 RICE_PAYMENT_KEY。
-node server.mjs
+docker build -t xjdao-point-demo ./demo
+docker run --rm -p 127.0.0.1:19500:19500 \
+  -e RICE_URL=https://xjdao.net -e RICE_PAYMENT_KEY \
+  -e RICE_POINT_ID -e RICE_PAYEE_ACCOUNT_ID xjdao-point-demo
 ```
-
-默认监听 `127.0.0.1:19500`。默认返回地址应注册为自己站点的 `/return`。
-
-部署在路径前缀下时，还可设置 `DEMO_PATH=/point-demo`、`PORT=19500` 和 `DEMO_BIND`。反向代理需要移除该路径前缀再转发到 Node 服务，注册返回地址则包含前缀。例如线上为 `https://xjdao.net/point-demo/return`。
 
 Demo 用内存 Map 保存订单及交付状态，重启会丢失。商品发放通过页面文案模拟。正式接入应按第 4 节使用持久化订单、交付唯一约束及访问权限校验，并要求配置 `RICE_POINT_ID`。随附 Demo 是内存演示，资产和收款钱包校验取决于环境变量。
 

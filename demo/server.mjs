@@ -49,7 +49,7 @@ createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/') {
       const draft = randomUUID()
       orders.set(draft, { draft })
-      return page(res, 200, '<p>社区活动纪念卡 · 10 积分</p><form method="post" action="' + prefix + '/buy/' + draft + '"><button>前往 Rice 付款</button></form>')
+      return page(res, 200, '<p><a href="' + escape(new URL('/demo-faucet', base).href) + '">领取 10 Demo 积分</a></p><p>社区活动纪念卡 · 10 积分</p><form method="post" action="' + prefix + '/buy/' + draft + '"><button>前往 Rice 付款</button></form>')
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/buy/')) {
