@@ -30,8 +30,15 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
   function panel(req) {
     if (!enabled) return ''
     const session = sessions.get(readCookie(req, sessionCookie))
+    let publish = ''
+    if (slug === 'xjdao' && session && session.expires > Date.now()) {
+      publish = session.writeUntil > Date.now()
+        ? '<p>分享文章：Point Demo 第三方接入示例</p><form method="post" action="' + prefix + route +
+          '/publish"><input type="hidden" name="key" value="' + random() + '"><button>发布示例文章到 xjdao</button></form>'
+        : '<p><a href="' + prefix + route + '/start?publish=1">授权发布公开帖子</a></p>'
+    }
     if (session && session.expires > Date.now()) return '<p>' + label + ' 登录账号：' + escape(session.handle || session.sub) +
-      '</p><form method="post" action="' + prefix + route + '/logout"><button>退出 ' + label + ' 登录</button></form>'
+      '</p><form method="post" action="' + prefix + route + '/logout"><button>退出 ' + label + ' 登录</button></form>' + publish
     return '<p><a href="' + prefix + route + '/start">使用 ' + label + ' 登录</a></p>'
   }
 
@@ -47,12 +54,39 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
       const state = random()
       const verifier = random()
       attempts.delete(readCookie(req, attemptCookie))
-      attempts.set(browser, { state, verifier, expires: Date.now() + 600000 })
+      const write = slug === 'xjdao' && url.searchParams.get('publish') === '1'
+      attempts.set(browser, { state, verifier, write, expires: Date.now() + 600000 })
       const target = new URL('/oauth/authorize', frontend)
       target.search = new URLSearchParams({ client_id: client, redirect_uri: callback, response_type: 'code',
-        scope, state, code_challenge_method: 'S256',
+        scope: write ? scope + ' posts:write' : scope, state, code_challenge_method: 'S256',
         code_challenge: createHash('sha256').update(verifier).digest('base64url') })
       return redirect(target.href, cookie(attemptCookie, browser, 600))
+    }
+    if (slug === 'xjdao' && req.method === 'POST' && path === route + '/publish') {
+      const session = sessions.get(readCookie(req, sessionCookie))
+      if (req.headers.origin !== new URL(callback).origin || !session || !(session.writeUntil > Date.now()))
+        return page(res, 403, '<p>请重新授权发布。</p>' + retry)
+      let body = ''
+      for await (const chunk of req) {
+        body += chunk
+        if (body.length > 256) return page(res, 413, retry)
+      }
+      const key = new URLSearchParams(body).get('key')
+      if (!key || !/^[A-Za-z0-9_-]{43}$/.test(key)) return page(res, 400, retry)
+      const response = await fetch(new URL('/v1/posts', issuer), {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
+        headers: { authorization: 'Bearer ' + session.writer, 'content-type': 'application/json', 'idempotency-key': key },
+        body: JSON.stringify({ text: '从 Point Demo 分享文章到 xjdao。',
+          article: { url: 'https://github.com/xjdao2025/integration', title: 'Point Demo 第三方接入示例' } }),
+      })
+      if (!response.ok) {
+        if (response.status === 401) session.writeUntil = 0
+        return page(res, response.status, '<p>发布未确认，请核对授权或重试本次请求。</p>' + retry)
+      }
+      const post = await response.json()
+      const link = new URL(post.post_url)
+      if (link.origin !== frontend.origin || link.pathname !== '/posts') throw new Error('帖子地址无效')
+      return page(res, 200, '<p>已发布。</p><a href="' + escape(link.href) + '">查看帖子</a>' + retry)
     }
     if (req.method === 'POST' && path === route + '/logout') {
       if (req.headers.origin !== new URL(callback).origin) return page(res, 403, retry)
@@ -85,7 +119,8 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
       if (!sub) throw new Error()
       const id = random()
       sessions.delete(readCookie(req, sessionCookie))
-      sessions.set(id, { issuer: issuer.origin, sub, handle: typeof user.handle === 'string' && user.handle, expires: Date.now() + 3600000 })
+      const posting = attempt.write && token.scope?.split(' ').includes('posts:write')
+      sessions.set(id, { writer: posting ? token.access_token : undefined, writeUntil: posting ? Date.now() + token.expires_in * 1000 : 0, issuer: issuer.origin, sub, handle: typeof user.handle === 'string' && user.handle, expires: Date.now() + 3600000 })
       return redirect(home, [cookie(attemptCookie, '', 0), cookie(sessionCookie, id, 3600)])
     } catch {
       return page(res, 502, '<p>未能完成 ' + label + ' 登录，请重新发起授权。</p>' + retry)

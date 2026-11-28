@@ -6,7 +6,7 @@
 | --- | --- |
 | 使用 xjdao 账号登录 | [登记 OAuth 客户端、授权码换取身份](xjdao-oauth-login.md) |
 | 使用 Semi 账号登录 | [注册 Semi 应用、配置回调与 UserInfo](semi-oauth-login.md) |
-| 分享文章到乡建 DAO | [复制文章内容并打开发布页](xjdao-article-sharing.md) |
+| 分享文章到乡建 DAO | [授权后调用 API 直接发布文字或文章卡片](xjdao-article-sharing.md) |
 | 向用户收取积分 | [收款应用、收银台与订单核验](point-payments.md) · [支付 OpenAPI](openapi.json) |
 | 从应用钱包发放积分 | [登记钱包、预拨预算与定额领取](faucet-app-wallet.md) |
 

@@ -1,95 +1,44 @@
-# 第三方应用分享到乡建 DAO
+# 从第三方应用直接发布到 xjdao
 
-适合在第三方网站的文章页上添加“分享到乡建 DAO”。当前可通过 **复制标题、摘要与文章网址，再打开 rice-front 发布页** 集成。用户在乡建 DAO 登录、粘贴、预览并确认发帖。第三方应用只需要准备文本和打开页面，无需接入 Rice API 或代用户管理会话。
+用户在你的应用点击「发布到 xjdao」，你的服务端调用 `POST https://xjdao.net/v1/posts`。成功后在应用内展示「查看帖子」。支持公开文字帖和文章链接卡片。
 
-示例使用 `https://xjdao.net`，上线时替换为已确认可访问的 rice-front 域名。
+## 开通与授权
 
-## 1. 实现流程
+1. 向 xjdao 管理员登记 HTTPS 回调并申请 `posts:write`。已有登录客户端也需要开通此权限。
+2. 用户选择启用发布时，按[xjdao 登录指南](xjdao-oauth-login.md)重新发起授权码 + PKCE S256 流程，申请 `scope=identity posts:write`。如还要显示 handle，再加 `profile`。用户在 xjdao 同意「发布公开帖子」，回到你的应用。
+3. 在服务端完成换码，确认返回的 `scope` 含 `posts:write`。把访问令牌和有效期绑定到该用户的本地会话。作者由令牌确定。令牌签发有效期 900 秒，收到 401 时重新授权。
 
-1. 读取已发布文章的标题、可选摘要和公开 HTTPS 地址。使用文章的规范 URL，去掉登录凭据、临时访问令牌或仅供站内使用的参数。不要把私有文章摘要送入分享框。
-2. 生成纯文本，推荐格式为“标题、摘要、网址”，每一项独占一行。rice-front 当前按 JavaScript 字符串的 `.trim().length` 限制为 300。优先保留完整 URL，其次保留标题，最后裁剪摘要。URL 太长时使用本站公开的短路径。
-3. 在文章旁展示待分享内容，提供“复制分享内容”和“打开乡建发布页”两个操作。复制应由用户主动点击。剪贴板不可用时保留可选中的文本框，允许手动复制。
-4. 在新标签页打开 `<rice-front origin>/compose`，保留第三方文章页。用户未登录时会看到登录界面。登录后在帖子编辑器中粘贴分享内容，检查是否有原草稿，再确认发布。
-5. 商户侧可记录“复制内容”或“打开发布页”。现有发布页没有第三方完成回调，发帖结果由用户在乡建页面查看。
+## 发布请求
 
-## 2. 可直接使用的网页示例
+每次新的发布操作生成一个 `Idempotency-Key`，在发送前将它与用户、内容保存在本地。相同操作的所有重试沿用原键和请求体。示例从环境变量读取当前用户的写入令牌和该操作的键。
 
-将示例数据替换为应用实际的公开文章字段。模板插值时使用框架默认转义或 DOM 的 `.value` / `.textContent`。以下脚本应由文章页加载，也可放在现有客户端组件中。
-
-```html
-<section aria-label="分享到乡建 DAO">
-  <label for="xjdao-share-text">分享内容</label>
-  <textarea id="xjdao-share-text" rows="5" readonly></textarea>
-  <button type="button" id="xjdao-copy">复制分享内容</button>
-  <a href="https://xjdao.net/compose" target="_blank" rel="noopener noreferrer">
-    打开乡建发布页
-  </a>
-  <p id="xjdao-share-status" role="status">打开发布页后，粘贴内容并确认发布。</p>
-</section>
-
-<script type="module">
-  const article = {
-    title: '村庄公共空间改造记录',
-    summary: '整理了设计过程、现场照片和开放后的使用情况。',
-    url: 'https://example.org/articles/village-public-space',
-  }
-
-  function makeShareText({ title, summary, url }) {
-    const link = new URL(url)
-    if (link.protocol !== 'https:' || link.username || link.password) {
-      throw new Error('请使用文章的公开 HTTPS 地址。')
-    }
-    const address = link.href
-    if (address.length > 300) throw new Error('请改用较短的公开文章地址。')
-
-    const lines = []
-    let budget = 300 - address.length
-    for (const value of [title, summary]) {
-      if (!value?.trim() || budget < 2) continue
-      let line = ''
-      for (const character of value.trim()) {
-        if (line.length + character.length > budget - 1) break
-        line += character
-      }
-      if (!line) continue
-      lines.push(line.trimEnd())
-      budget -= line.length + 1
-    }
-    return [...lines, address].join('\n')
-  }
-
-  const field = document.querySelector('#xjdao-share-text')
-  const status = document.querySelector('#xjdao-share-status')
-  const copy = document.querySelector('#xjdao-copy')
-  try {
-    field.value = makeShareText(article)
-  } catch (error) {
-    copy.disabled = true
-    status.textContent = error.message
-  }
-
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(field.value)
-      status.textContent = '已复制。打开乡建发布页后粘贴。'
-    } catch {
-      field.focus()
-      field.select()
-      status.textContent = '请手动复制选中的内容，再打开乡建发布页。'
-    }
-  })
-</script>
+```sh
+curl -sS https://xjdao.net/v1/posts \
+  -H "Authorization: Bearer $XJDAO_USER_ACCESS_TOKEN" \
+  -H "Idempotency-Key: $PUBLISH_KEY" \
+  -H 'Content-Type: application/json' \
+  --data '{"text":"分享一篇接入指南。","article":{"url":"https://publisher.example/articles/42","title":"社区共建周记","description":"本周活动与进展"}}'
 ```
 
-移动端可以优先使用系统剪贴板，再打开同一发布页。复制失败时沿用手动复制流程。此方案交付的是**带文章地址的文本帖子**，链接是否可点击及是否渲染预览以目标环境为准。当前发布流程未提供第三方文章卡片或整篇文章导入契约。
+| 输入 | 约定 |
+| --- | --- |
+| `Idempotency-Key` | 1–128 个 ASCII 字母、数字或 `._:-`，例如 UUID。作用范围是客户端和发布用户。 |
+| `text` | 正文最多 300 个字素、3000 字节。纯文本帖只传此字段。 |
+| `article.url` | HTTPS 文章链接，最多 2048 字节，不能带用户名密码。只分享链接时可仅传 `{"article":{"url":"…"}}`。 |
+| `article.title`、`article.description` | 可选，每项最多 2048 字节。省略标题时使用 URL。 |
 
-## 3. 接口边界
+## 结果与重试
 
-分享入口为 `/compose`。当前由用户粘贴内容并确认发布，没有第三方预填参数或发布完成回调。只在应用内提示复制结果和下一步操作，勿收集用户的 Rice 密码或会话凭证。
+成功返回 HTTP 201，JSON 包含 `uri`（AT Protocol 帖子标识）、`cid`（已写入的记录版本）和 `post_url`（浏览器详情页）。商户保存三者，以 `post_url` 展示「查看帖子」。同键同内容成功重试返回原帖，详情页出现在信息流中可能稍有延迟。
 
-## 4. 联调验收
+| HTTP | 处理 |
+| --- | --- |
+| 400 / 422 | 核对幂等键、请求体和字段长度。内容未通过检查时会返回 `content_blocked`。 |
+| 401 | 令牌或发布会话失效，重新授权后以同一账号和同一操作键重试。 |
+| 403 | 当前用户令牌缺少 `posts:write`。检查客户端允许的权限，重新征得用户同意。 |
+| 409 | 原键已绑定不同内容。核对本地记录；确实是用户新发的一帖时才使用新键。 |
+| 429 / 503 或网络超时 | 稍后退避重试原操作。请求超时也可能已写入 PDS。 |
 
-- 登录用户能复制、打开 `/compose`、粘贴、预览并发出测试帖子。未登录用户能在乡建端登录后继续。
-- 中文、emoji、长摘要和长 URL 有测试样例，生成文本符合 300 长度限制，URL 完整。
-- 浏览器禁用剪贴板时，用户仍能从文本框手动复制。已有草稿可由用户保留或手动合并。
-- 第三方页面没有收集乡建凭证，也不会把复制、打开页面或 AppView 的索引延迟显示成发布成功。
+## 用 Point Demo 验收
+
+从[独立商店](https://point-demo.xjdao.net/)选择「使用 xjdao 登录」，然后点击「授权发布公开帖子」。同意后回到商店，点击「发布示例文章到 xjdao」会以当前账号实际公开发布。打开「查看帖子」，核对作者及文章链接。接入时也应验证登录权限不足、原请求重试和同键更改内容的结果。

@@ -4,7 +4,7 @@
 
 ## 登记客户端
 
-向 xjdao 管理员提供应用名称、目标环境、完整 HTTPS 回调地址和所需权限（`identity` 或 `identity profile`）。每个客户端登记一个回调地址，不带用户名、密码、查询串或 fragment。将获发的 `client_id` 和 `client_secret` 保存到应用服务端。需要更换密钥或停用应用时联系管理员。轮换后请立即更新服务端配置。
+向 xjdao 管理员提供应用名称、目标环境、完整 HTTPS 回调地址和所需权限（登录使用 `identity`，按需追加 `profile` 或 `posts:write`）。每个客户端登记一个回调地址，不带用户名、密码、查询串或 fragment。将获发的 `client_id` 和 `client_secret` 保存到应用服务端。需要更换密钥或停用应用时联系管理员。轮换后请立即更新服务端配置。
 
 ## 登录流程
 
@@ -15,7 +15,7 @@
 | 服务端换码 | 先验证回调的 state 与当前浏览器的发起记录相符、未过期且只消费一次。随后向 Rice 的 `POST /api/oauth/token` 提交表单字段 `grant_type=authorization_code`、`client_id`、`client_secret`、`code`、`redirect_uri` 和 `code_verifier`。授权码有效期 60 秒。成功响应含 `access_token`、`token_type=Bearer`、`expires_in=900` 和 `scope`。 |
 | 读取身份 | 服务端向 Rice 的 `GET /api/oauth/userinfo` 发送 `Authorization: Bearer <access_token>`。响应示例为 `{"sub":"<rice-user-id>","handle":"<xjdao-handle>"}`。只授权 identity 时仅返回 sub。商户建立自己的会话，按固定环境和 sub 识别用户。 |
 
-收到 `invalid_client` 时核对客户端状态和密钥。收到 `invalid_grant`、回调重复或换码超时时，从新的授权请求重新开始。登录访问令牌仅可用于 UserInfo。支付、Faucet 发放继续使用各自的业务凭证。
+收到 `invalid_client` 时核对客户端状态和密钥。收到 `invalid_grant`、回调重复或换码超时时，从新的授权请求重新开始。仅授权身份权限时，访问令牌只能读取 UserInfo。需要直接发帖时，请单独申请用户同意并按[直接发布指南](xjdao-article-sharing.md)接入。支付、Faucet 发放继续使用各自的业务凭证。
 
 ## 在独立 Point Demo 启用
 
