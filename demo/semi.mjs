@@ -31,15 +31,19 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
     if (!enabled) return ''
     const session = sessions.get(readCookie(req, sessionCookie))
     let publish = ''
-    if (slug === 'xjdao' && session && session.expires > Date.now()) {
-      publish = session.writeUntil > Date.now()
-        ? '<p>分享文章：Point Demo 第三方接入示例</p><form method="post" action="' + prefix + route +
-          '/publish"><input type="hidden" name="key" value="' + random() + '"><button>发布示例文章到 xjdao</button></form>'
-        : '<p><a href="' + prefix + route + '/start?publish=1">授权发布公开帖子</a></p>'
+    if (slug === 'xjdao') {
+      const form = session?.writeUntil > Date.now()
+        ? '<form method="post" action="' + prefix + route + '/publish">' +
+          '<input type="hidden" name="key" value="' + random() + '">' +
+          '<p><label>帖子正文<br><textarea name="text" rows="4" placeholder="分享你的想法"></textarea></label></p>' +
+          '<p><label>文章链接（可选）<br><input name="url" type="url" placeholder="https://"></label></p>' +
+          '<button>公开发布到 xjdao</button></form>'
+        : '<p><a href="' + prefix + route + '/start?publish=1">使用 xjdao 授权发帖</a></p>'
+      publish = '<section id="publish"><h2>发帖 Demo</h2><p>以你的 xjdao 账号发布文字或分享文章链接。</p>' + form + '</section>'
     }
     if (session && session.expires > Date.now()) return '<p>' + label + ' 登录账号：' + escape(session.handle || session.sub) +
       '</p><form method="post" action="' + prefix + route + '/logout"><button>退出 ' + label + ' 登录</button></form>' + publish
-    return '<p><a href="' + prefix + route + '/start">使用 ' + label + ' 登录</a></p>'
+    return '<p><a href="' + prefix + route + '/start">使用 ' + label + ' 登录</a></p>' + publish
   }
 
   async function handle(req, res, url) {
@@ -54,11 +58,12 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
       const state = random()
       const verifier = random()
       attempts.delete(readCookie(req, attemptCookie))
-      const write = slug === 'xjdao' && url.searchParams.get('publish') === '1'
-      attempts.set(browser, { state, verifier, write, expires: Date.now() + 600000 })
+      const write = slug === 'xjdao'
+      const returnToPost = write && url.searchParams.get('publish') === '1'
+      attempts.set(browser, { state, verifier, write, returnToPost, expires: Date.now() + 600000 })
       const target = new URL('/oauth/authorize', frontend)
       target.search = new URLSearchParams({ client_id: client, redirect_uri: callback, response_type: 'code',
-        scope: write ? scope + ' posts:write' : scope, state, code_challenge_method: 'S256',
+        scope, state, code_challenge_method: 'S256',
         code_challenge: createHash('sha256').update(verifier).digest('base64url') })
       return redirect(target.href, cookie(attemptCookie, browser, 600))
     }
@@ -69,15 +74,30 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
       let body = ''
       for await (const chunk of req) {
         body += chunk
-        if (body.length > 256) return page(res, 413, retry)
+        if (body.length > 24000) return page(res, 413, retry)
       }
-      const key = new URLSearchParams(body).get('key')
+      const fields = new URLSearchParams(body)
+      const key = fields.get('key')
       if (!key || !/^[A-Za-z0-9_-]{43}$/.test(key)) return page(res, 400, retry)
+      // Previously rendered forms contain only a key and share the fixed example article.
+      const legacy = !fields.has('text') && !fields.has('url')
+      const text = legacy ? '从 Point Demo 分享文章到 xjdao。' : (fields.get('text') || '').trim()
+      const url = (fields.get('url') || '').trim()
+      if (!text && !url) return page(res, 422, '<p>请填写正文或文章链接。</p>' + retry)
+      if (text && (Buffer.byteLength(text) > 3000 || Array.from(new Intl.Segmenter().segment(text)).length > 300))
+        return page(res, 422, '<p>正文最多 300 个字，请缩短后重试。</p>' + retry)
+      if (url) {
+        let article
+        try { article = new URL(url) } catch {}
+        if (article?.protocol !== 'https:' || article.username || article.password || Buffer.byteLength(url) > 2048)
+          return page(res, 422, '<p>请填写有效的 HTTPS 文章链接。</p>' + retry)
+      }
+      const article = legacy ? { url: 'https://github.com/xjdao2025/integration', title: 'Point Demo 第三方接入示例' }
+        : url ? { url } : undefined
       const response = await fetch(new URL('/v1/posts', issuer), {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
         headers: { authorization: 'Bearer ' + session.writer, 'content-type': 'application/json', 'idempotency-key': key },
-        body: JSON.stringify({ text: '从 Point Demo 分享文章到 xjdao。',
-          article: { url: 'https://github.com/xjdao2025/integration', title: 'Point Demo 第三方接入示例' } }),
+        body: JSON.stringify({ text, article }),
       })
       if (!response.ok) {
         if (response.status === 401) session.writeUntil = 0
@@ -121,7 +141,7 @@ export function merchantLogin({ prefix, cookie, readCookie, escape, page }, prov
       sessions.delete(readCookie(req, sessionCookie))
       const posting = attempt.write && token.scope?.split(' ').includes('posts:write')
       sessions.set(id, { writer: posting ? token.access_token : undefined, writeUntil: posting ? Date.now() + token.expires_in * 1000 : 0, issuer: issuer.origin, sub, handle: typeof user.handle === 'string' && user.handle, expires: Date.now() + 3600000 })
-      return redirect(home, [cookie(attemptCookie, '', 0), cookie(sessionCookie, id, 3600)])
+      return redirect(attempt.returnToPost ? home + '#publish' : home, [cookie(attemptCookie, '', 0), cookie(sessionCookie, id, 3600)])
     } catch {
       return page(res, 502, '<p>未能完成 ' + label + ' 登录，请重新发起授权。</p>' + retry)
     }
@@ -141,7 +161,7 @@ export function semiLogin(ui) {
 export function xjdaoLogin(ui) {
   const env = process.env
   return merchantLogin(ui, {
-    slug: 'xjdao', label: 'xjdao', scope: 'identity profile', apiPrefix: '/api/oauth',
+    slug: 'xjdao', label: 'xjdao', scope: 'identity profile posts:write', apiPrefix: '/api/oauth',
     client: env.XJDAO_CLIENT_ID, secret: env.XJDAO_CLIENT_SECRET, callback: env.XJDAO_REDIRECT_URI,
     issuerUrl: env.XJDAO_API_ORIGIN || 'https://xjdao.net', frontendUrl: env.XJDAO_FRONTEND_ORIGIN || 'https://xjdao.net',
   })

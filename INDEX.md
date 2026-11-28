@@ -6,6 +6,8 @@
 
 Point Demo 已接入独立 Semi OAuth 客户端，使用 `openid profile`，回调为 `https://point-demo.xjdao.net/auth/semi/callback`。2026-11-29 已用真实账号验证授权后返回商店首页并显示当前账号。[Point Demo 配置与线上验证](semi-oauth-login.md#point-demo-配置与线上验证)
 
+在[发帖 Demo](https://point-demo.xjdao.net/#publish) 中使用 xjdao 登录时，一次申请 `identity profile posts:write`。同意后即可填写正文或 HTTPS 文章链接，公开发布并查看帖子。
+
 ## 接入顺序
 
 | 顺序 | 能力与入口 | 开始前准备 | 完成标志 |

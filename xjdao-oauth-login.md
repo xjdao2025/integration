@@ -19,7 +19,7 @@
 
 ## 在独立 Point Demo 启用
 
-向 Point Demo 服务端注入以下变量，再从商店首页点击「使用 xjdao 登录」。
+Point Demo 在一次登录中请求 `identity profile posts:write`，请为其客户端登记这三项权限。仅需登录的第三方应用可只请求 `identity`。向 Point Demo 服务端注入以下变量，再从商店首页点击「使用 xjdao 登录」。
 
 | 变量 | 用途 |
 | --- | --- |

@@ -10,4 +10,4 @@
 | 向用户收取积分 | [收款应用、收银台与订单核验](point-payments.md) · [支付 OpenAPI](openapi.json) |
 | 从应用钱包发放积分 | [登记钱包、预拨预算与定额领取](faucet-app-wallet.md) |
 
-[在线 Point Demo](https://point-demo.xjdao.net/) 可体验两种登录、领取 10 DEMO 和积分付款。自建商店可从 [Node.js 示例](demo/server.mjs) 和[运行说明](point-payments.md#7-运行当前-demo)开始。
+[在线 Point Demo](https://point-demo.xjdao.net/) 可体验两种登录、[发帖与分享文章](https://point-demo.xjdao.net/#publish)、领取 10 DEMO 和积分付款。自建商店可从 [Node.js 示例](demo/server.mjs) 和[运行说明](point-payments.md#7-运行当前-demo)开始。
