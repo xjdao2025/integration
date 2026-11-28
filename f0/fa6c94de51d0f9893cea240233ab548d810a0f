@@ -1,0 +1,27 @@
+INDEX.md
+  s_a07209c72284cc::t_3970f93bbbd8f2 15,19,35,37,60
+xjdao-oauth-login.md
+  s_a07209c72284cc::t_3970f93bbbd8f2 7,18
+xjdao-article-sharing.md
+  s_a07209c72284cc::t_3970f93bbbd8f2 1,3,5,7-9,11,13,15-20,23-30,32,34-40,42,44
+README.md
+  s_a07209c72284cc::t_3970f93bbbd8f2 9
+demo/semi.mjs
+  s_a07209c72284cc::t_6cc1b7138d2df3 33-39,41,57-58,61,65-90,122-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0fa6c94de51d0f9893cea240233ab548d810a0f",
+  "prompts": {},
+  "sessions": {
+    "s_a07209c72284cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21e0d-4a55-7f03-9a4c-5992a5bbc70c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
