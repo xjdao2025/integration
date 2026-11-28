@@ -2,7 +2,7 @@
 
 面向需要“使用 Semi 登录”的第三方 Web 应用及开发 agent。采用 **Authorization Code + PKCE S256 + 服务端 client secret**。第三方把浏览器送到 Semi 的同意页，在自己的服务端换 token、读取 UserInfo，再建立自己的登录会话。
 
-本文按本地 `semi-app@95bebc8`、`semi-backend@e7d3cb2` 核对，并参考 Rice 的现有 Semi 集成。示例使用源码及现有配置中的域名。接入前核对目标环境分配的域名、回调和凭证。本文未验证在线部署版本。
+本文按本地 `semi-app@95bebc8`、`semi-backend@e7d3cb2` 核对，并参考 Rice 的现有 Semi 集成。示例使用源码及现有配置中的域名。接入前核对目标环境分配的域名、回调和凭证。Point Demo 的实际部署配置与线上验收记录见文末。
 
 ## 1. 项目结构和关键入口
 
@@ -135,4 +135,17 @@ UserInfo 始终包含 `sub` 和 `scopes_granted`。有 `profile` 时可能得到
 4. 同账号重复登录命中同一个外部身份。profile 缺失或邮箱手机号为空时，按本地产品规则处理，避免创建重复用户。
 5. 核对浏览器包、地址跳转、应用日志及遥测均无 client secret 或 Semi token。回调页处理完立即离开带 code 的地址。启用长期 token 能力时再验收刷新串行化及撤销。
 
-本文为本地源码扫描结果，未运行 Semi 服务、授权流程或线上测试。
+## Point Demo 配置与线上验证
+
+Semi 已为独立站登记名为 `Point Demo` 的 OAuth 应用，允许 `openid profile`。浏览器从商店首页的「使用 Semi 登录」进入 `/auth/semi/start`。注册、发起授权与服务端换码使用同一个回调地址。
+
+| 服务端配置 | Point Demo 线上取值或来源 |
+| --- | --- |
+| `SEMI_FRONTEND_URL` | 使用默认值 `https://www.semi.im`，浏览器在这里确认授权 |
+| `SEMI_ISSUER` | 使用默认值 `https://api.semi.im`，Demo 服务端在这里换码并读取 UserInfo |
+| `SEMI_CLIENT_ID`、`SEMI_CLIENT_SECRET` | 来自 Point Demo 独立客户端，由 Nomad 变量存储注入 Demo 服务端 |
+| `SEMI_REDIRECT_URI` | `https://point-demo.xjdao.net/auth/semi/callback` |
+
+自建 Demo 时，使用自己的 Semi 客户端和 HTTPS 回调地址。服务端用 PKCE S256 换码，读取 UserInfo 后建立商店会话。登录尝试在 10 分钟后失效，本地会话有效期为 1 小时。两者均保存在单进程内存中，服务重启后需要重新登录。Faucet 另行核对领取人的 Rice 账号，付款由 Rice 收银台确认。[登录实现](demo/semi.mjs) · [应用钱包指南](faucet-app-wallet.md)
+
+**线上验收（2026-11-29）**：真实 Semi 账号 `jiangjia` 从商店首页点击「使用 Semi 登录」，在名为「Point Demo」的同意页确认身份和个人资料授权。浏览器经已登记的回调返回 `https://point-demo.xjdao.net/`，首页显示「Semi 登录账号：jiangjia」和「退出 Semi 登录」按钮。用自己的账号复验时，应看到自己授权的账号名。[打开积分商店](https://point-demo.xjdao.net/)
