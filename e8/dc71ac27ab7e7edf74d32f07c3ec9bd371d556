@@ -1,0 +1,31 @@
+demo/server.mjs
+  s_a07209c72284cc::t_a3e6ffaef4f741 1,101-102,106,111
+semi-oauth-login.md
+  s_a07209c72284cc::t_6e042ad1210e4d 139-144
+  s_a07209c72284cc::t_4b843eed54241f 5,138,145-151
+INDEX.md
+  s_a07209c72284cc::t_522a026dc2a1c9 45,68
+  s_a07209c72284cc::t_e6667445fbd7eb 7-8,69
+faucet-app-wallet.md
+  s_a07209c72284cc::t_522a026dc2a1c9 5-14,28-36,69-74
+demo/Dockerfile
+  s_a07209c72284cc::t_a3e6ffaef4f741 3
+demo/semi.mjs
+  s_a07209c72284cc::t_a3e6ffaef4f741 1-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8dc71ac27ab7e7edf74d32f07c3ec9bd371d556",
+  "prompts": {},
+  "sessions": {
+    "s_a07209c72284cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21e0d-4a55-7f03-9a4c-5992a5bbc70c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
