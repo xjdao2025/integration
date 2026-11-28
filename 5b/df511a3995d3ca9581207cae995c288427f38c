@@ -1,0 +1,23 @@
+INDEX.md
+  s_a07209c72284cc::t_7ef7fab398439e 5
+demo/server.mjs
+  s_a07209c72284cc::t_6829c434aa1921 2,25-79,82,103,107
+faucet-app-wallet.md
+  s_a07209c72284cc::t_8f1a1c233b94df 18,24,44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5bdf511a3995d3ca9581207cae995c288427f38c",
+  "prompts": {},
+  "sessions": {
+    "s_a07209c72284cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21e0d-4a55-7f03-9a4c-5992a5bbc70c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
