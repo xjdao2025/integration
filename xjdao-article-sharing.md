@@ -2,7 +2,7 @@
 
 适合在第三方网站的文章页上添加“分享到乡建 DAO”。当前可通过 **复制标题、摘要与文章网址，再打开 rice-front 发布页** 集成。用户在乡建 DAO 登录、粘贴、预览并确认发帖。第三方应用只需要准备文本和打开页面，无需接入 Rice API 或代用户管理会话。
 
-基于本地 `rice` 与 `rice-front` 源码整理。示例使用 `https://xjdao.net`，上线时替换为已确认可访问的 rice-front 域名。
+示例使用 `https://xjdao.net`，上线时替换为已确认可访问的 rice-front 域名。
 
 ## 1. 实现流程
 
@@ -85,14 +85,7 @@
 
 ## 3. 接口边界
 
-| 组件 | 当前行为 |
-| --- | --- |
-| rice-front `/compose` | 路由只处理任务或活动的 `kind` 和对应 `editId`；没有 `text`、`url` 预填参数。帖子草稿按用户 DID 读取。 |
-| Rice | 在现有发布流程中提供用户会话及 `POST /api/moderation/check` 内容检查。积分应用密钥仅用于商户支付契约，没有发帖授权。 |
-| PDS | rice-front 使用用户 PDS 会话调用 `com.atproto.repo.createRecord`，写入 `app.bsky.feed.post`，返回记录 URI 和 CID。 |
-| Aerox AppView | 负责帖子读取和索引，广场上的可见性可能晚于 PDS 写入。 |
-
-给实施 agent 的约定：通过页面跳转完成当前版本的接入，避免把站内服务端函数当作对外 API，也不要让用户向第三方提交 Rice 密码、会话或 PDS JWT。若产品需要**自动预填并由用户确认**，需要 rice-front 新增并发布正式分享入口，约定输入校验、登录后恢复和草稿冲突处理。若产品需要**应用内直接发布**，需要单独确认目标 PDS 提供可供第三方使用的用户授权、写入权限及审核和索引支持；本次核对没有发现 Rice 提供这套外部发帖契约。
+分享入口为 `/compose`。当前由用户粘贴内容并确认发布，没有第三方预填参数或发布完成回调。只在应用内提示复制结果和下一步操作，勿收集用户的 Rice 密码或会话凭证。
 
 ## 4. 联调验收
 
@@ -100,5 +93,3 @@
 - 中文、emoji、长摘要和长 URL 有测试样例，生成文本符合 300 长度限制，URL 完整。
 - 浏览器禁用剪贴板时，用户仍能从文本框手动复制。已有草稿可由用户保留或手动合并。
 - 第三方页面没有收集乡建凭证，也不会把复制、打开页面或 AppView 的索引延迟显示成发布成功。
-
-源码核对入口：`rice-front/src/routes/compose.tsx`、`rice-front/src/features/feed/ComposePanel.tsx`、`rice-front/src/features/feed/api.ts`、`rice-front/src/lib/pds.ts` 和 `rice/lib/rice_web/router.ex`。

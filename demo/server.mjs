@@ -1,4 +1,4 @@
-import { semiLogin } from './semi.mjs'
+import { semiLogin, xjdaoLogin } from './semi.mjs'
 import { createServer } from 'node:http'
 import { randomUUID, randomBytes, createHmac, timingSafeEqual } from 'node:crypto'
 
@@ -98,17 +98,20 @@ function page(res, status, content) {
   res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>积分商店 Demo</title><main><h1>积分商店 Demo</h1>' + content + '</main></html>')
 }
 
-const semi = semiLogin({ prefix, cookie, readCookie, escape, page })
+const loginUi = { prefix, cookie, readCookie, escape, page }
+const semi = semiLogin(loginUi)
+const xjdao = xjdaoLogin(loginUi)
 
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost')
+    if (url.pathname.startsWith('/auth/xjdao/')) return await xjdao.handle(req, res, url)
     if (url.pathname.startsWith('/auth/semi/')) return await semi.handle(req, res, url)
     if (url.pathname === '/faucet' || url.pathname.startsWith('/faucet/')) return await faucet(req, res, url.pathname)
     if (req.method === 'GET' && url.pathname === '/') {
       const draft = randomUUID()
       orders.set(draft, { draft })
-      return page(res, 200, semi.panel(req) + '<p><a href="https://point-demo.xjdao.net/faucet">领取 10 Demo 积分</a></p><p>社区活动纪念卡 · 10 积分</p><form method="post" action="' + prefix + '/buy/' + draft + '"><button>前往 Rice 付款</button></form>')
+      return page(res, 200, semi.panel(req) + xjdao.panel(req) + '<p><a href="https://point-demo.xjdao.net/faucet">领取 10 Demo 积分</a></p><p>社区活动纪念卡 · 10 积分</p><form method="post" action="' + prefix + '/buy/' + draft + '"><button>前往 Rice 付款</button></form>')
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/buy/')) {

@@ -3,7 +3,7 @@
   "info": {
     "title": "Rice Third-party Point Payments",
     "version": "2026-11-12",
-    "description": "Rice merchant API. See the accompanying README for authentication, version compatibility and fulfillment verification. The server URL is a test example. The optional payee_account_id response field requires a supporting deployment."
+    "description": "Rice merchant API. See point-payments.md for authentication, version compatibility and fulfillment verification. The server URL is a test example. The optional payee_account_id response field requires a supporting deployment."
   },
   "servers": [
     {
