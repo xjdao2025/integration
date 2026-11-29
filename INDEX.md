@@ -12,7 +12,7 @@ Point Demo 已接入独立 Semi OAuth 客户端，使用 `openid profile`，回�
 
 | 顺序 | 能力与入口 | 开始前准备 | 完成标志 |
 | --- | --- | --- | --- |
-| 1 · 使用 xjdao 身份 | [xjdao OAuth 登录](xjdao-oauth-login.md) | 在[开发者登记页](https://xjdao.net/developer/oauth)登记 HTTPS 回调及 scope，配置独立客户端凭证。 | 用户授权后返回应用，服务端通过 UserInfo 获取稳定的 Rice 用户 ID。 |
+| 1 · 使用 xjdao 身份 | [xjdao OAuth 登录](xjdao-oauth-login.md) | 在[OAuth 应用管理页](https://xjdao.net/developer/oauth)登记 HTTPS 回调及 scope，配置独立客户端凭证。登记者可在同页修改回调和权限、轮换密钥或停用应用。 | 用户授权后返回应用，服务端通过 UserInfo 获取稳定的 Rice 用户 ID。 |
 | 1 · 使用 Semi 身份 | [Semi OAuth 登录](semi-oauth-login.md) | 注册 Semi OAuth 应用，确定第三方 HTTPS 回调，准备服务端会话与外部身份映射。 | 用户通过 Semi 完成授权，第三方服务端读取 UserInfo 并建立自己的会话。 |
 | 2 · 有发布需求时 | [直接发帖与分享文章](xjdao-article-sharing.md) | 登记客户端并取得用户的 `posts:write` 授权，持久化发布操作键。 | 服务端获得帖子 URI、CID 和详情地址；相同操作重试仍返回同一篇帖子。 |
 | 3 · 有交易需求时 | [稻米积分支付](point-payments.md) | 注册收款应用，确认积分资产、收款钱包、测试付款人及余额。准备持久化订单、订单访问控制和幂等交付。 | 商户建单后跳转 Rice 收银台，服务端核验付款成功。回跳、刷新及后台对账并发时只交付一次。 |
