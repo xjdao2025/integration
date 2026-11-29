@@ -4,7 +4,7 @@
 
 ## 开通与授权
 
-1. 向 xjdao 管理员登记 HTTPS 回调并申请 `posts:write`。已有登录客户端也需要开通此权限。
+1. 在[开发者登记页](https://xjdao.net/developer/oauth)登记 HTTPS 回调并勾选「代用户发布公开帖子」，以申请 `posts:write`。已有登录客户端也需要开通此权限。
 2. 按[xjdao 登录指南](xjdao-oauth-login.md)发起授权码 + PKCE S256 流程。需要登录、显示 handle 并发帖的应用可在首次登录时一次请求 `scope=identity profile posts:write`。已有会话可直接复用含 `posts:write` 的有效令牌。若旧令牌仅有登录权限，在用户启用发布时发起新的授权请求，把发帖权限加入所需的 scope。用户在 xjdao 同意「发布公开帖子」，回到你的应用。
 3. 在服务端完成换码，确认返回的 `scope` 含 `posts:write`。把访问令牌和有效期绑定到该用户的本地会话。作者由令牌确定。令牌签发有效期 900 秒，收到 401 时重新授权。
 

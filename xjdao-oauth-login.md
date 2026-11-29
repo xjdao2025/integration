@@ -4,7 +4,12 @@
 
 ## 登记客户端
 
-向 xjdao 管理员提供应用名称、目标环境、完整 HTTPS 回调地址和所需权限（登录使用 `identity`，按需追加 `profile` 或 `posts:write`）。每个客户端登记一个回调地址，不带用户名、密码、查询串或 fragment。将获发的 `client_id` 和 `client_secret` 保存到应用服务端。需要更换密钥或停用应用时联系管理员。轮换后请立即更新服务端配置。
+1. 使用开发者自己的 xjdao 账号登录，从个人中心进入「OAuth 应用登记」，或打开[自助登记页](https://xjdao.net/developer/oauth)。
+2. 填写授权页上展示的应用名称，以及一个完整的 HTTPS 回调地址，例如 `https://app.example/auth/xjdao/callback`。地址不带用户名、密码、查询串或 fragment。后续授权和换码使用相同地址。
+3. 识别账号（`identity`）为必选。需要显示 handle 时勾选读取公开资料（`profile`），需要代用户发帖时勾选发布公开帖子（`posts:write`）。用户登录时仍需同意应用实际请求的权限。
+4. 点击「登记并生成凭证」，将 `client_id` 和一次性显示的 `client_secret` 保存到应用服务端的密钥配置，再关闭凭证。
+
+需要更换密钥或停用应用时联系管理员。轮换后请立即更新服务端配置。
 
 ## 登录流程
 
