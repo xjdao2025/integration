@@ -8,6 +8,6 @@
 | 使用 Semi 账号登录 | [注册 Semi 应用、配置回调与 UserInfo](semi-oauth-login.md) |
 | 分享文章到乡建 DAO | [授权后调用 API 直接发布文字或文章卡片](xjdao-article-sharing.md) |
 | 向用户收取积分 | [收款应用、收银台与订单核验](point-payments.md) · [支付 OpenAPI](openapi.json) |
-| 从应用钱包发放积分 | [登记钱包、预拨预算与定额领取](faucet-app-wallet.md) |
+| 从应用钱包发放积分 | [通用钱包转账、打卡红包与余款退回](faucet-app-wallet.md) |
 
-[在线 Point Demo](https://point-demo.xjdao.net/) 可体验两种登录、[发帖与分享文章](https://point-demo.xjdao.net/#publish)、领取 10 DEMO 和积分付款。自建商店可从 [Node.js 示例](demo/server.mjs) 和[运行说明](point-payments.md#7-运行当前-demo)开始。
+[在线 Point Demo](https://point-demo.xjdao.net/) 可体验两种登录、[发帖与分享文章](https://point-demo.xjdao.net/#publish)、测试稻米付款和[创建打卡红包](https://point-demo.xjdao.net/packets)。自建商店可从 [Node.js 示例](demo/server.mjs) 和[运行说明](point-payments.md#7-运行当前-demo)开始。

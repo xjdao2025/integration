@@ -1,8 +1,8 @@
 # 第三方应用接入索引
 
-面向需要接入 xjdao 或 Semi 登录、乡建文章分享、积分支付或 Faucet 定额发放的第三方应用及开发 Agent。各项能力可独立接入。若同一应用同时接入登录和支付，建议先完成自己的账号会话与订单归属，再接支付。文章分享可以并行。
+面向需要接入 xjdao 或 Semi 登录、乡建文章分享、积分支付或 应用钱包转账的第三方应用及开发 Agent。各项能力可独立接入。若同一应用同时接入登录和支付，建议先完成自己的账号会话与订单归属，再接支付。文章分享可以并行。
 
-**体验线上 Demo**：从[商店](https://point-demo.xjdao.net/)进入[领取页](https://point-demo.xjdao.net/faucet)，领取 10 DEMO，再回商店支付 10 DEMO。[领取、重复领取及付款回跳验收步骤](faucet-app-wallet.md#从领取到付款返回)
+**体验线上 Demo**：从[商店](https://point-demo.xjdao.net/)进入[领取页](https://point-demo.xjdao.net/faucet)，预算充足时可领 10 测试稻米，也可用已有测试余额支付 10 稻米。[领取、重复领取及付款回跳验收步骤](faucet-app-wallet.md#从领取到付款返回)
 
 Point Demo 已接入独立 Semi OAuth 客户端，使用 `openid profile`，回调为 `https://point-demo.xjdao.net/auth/semi/callback`。2026-11-29 已用真实账号验证授权后返回商店首页并显示当前账号。[Point Demo 配置与线上验证](semi-oauth-login.md#point-demo-配置与线上验证)
 
@@ -16,7 +16,7 @@ Point Demo 已接入独立 Semi OAuth 客户端，使用 `openid profile`，回�
 | 1 · 使用 Semi 身份 | [Semi OAuth 登录](semi-oauth-login.md) | 注册 Semi OAuth 应用，确定第三方 HTTPS 回调，准备服务端会话与外部身份映射。 | 用户通过 Semi 完成授权，第三方服务端读取 UserInfo 并建立自己的会话。 |
 | 2 · 有发布需求时 | [直接发帖与分享文章](xjdao-article-sharing.md) | 登记客户端并取得用户的 `posts:write` 授权，持久化发布操作键。 | 服务端获得帖子 URI、CID 和详情地址；相同操作重试仍返回同一篇帖子。 |
 | 3 · 有交易需求时 | [稻米积分支付](point-payments.md) | 注册收款应用，确认积分资产、收款钱包、测试付款人及余额。准备持久化订单、订单访问控制和幂等交付。 | 商户建单后跳转 Rice 收银台，服务端核验付款成功。回跳、刷新及后台对账并发时只交付一次。 |
-| 4 · 有发放需求时 | [应用钱包与定额领取](faucet-app-wallet.md) | 所有者钱包备足预算，领取人与 Rice 账号建立绑定。 | 同一账号重复领取返回同一笔交易，发放总额受预算限制。 |
+| 4 · 有发放需求时 | [应用钱包与打卡红包](faucet-app-wallet.md) | 所有者钱包备足预算，领取人与 Rice 账号建立绑定。 | 同一钱包的同一业务键只扣一次。应用决定发放规则，Rice 限制预算。 |
 
 支付依赖商户能识别订单归属。已有商户登录时可直接复用。即使商户采用 Semi 登录，用户仍在 Rice 收银台使用 Rice 会话确认付款，使用 Semi 登录的应用要代用户发布内容，还需向 xjdao 请求授权。使用 xjdao 登录的应用可在首次登录时一并申请发帖权限。
 
@@ -38,9 +38,11 @@ Point Demo 已接入独立 Semi OAuth 客户端，使用 `openid profile`，回�
 
 向 xjdao 申请 `posts:write` 并让用户显式授权。服务端以用户访问令牌调用 `POST /v1/posts`，正文和文章卡片字段、幂等键及重试规则见[直接发布指南](xjdao-article-sharing.md)。
 
-### Faucet 应用钱包
+### 应用钱包和打卡红包
 
-Point Demo Faucet 由 `jiangplus.web5.xjdao.net` 使用自己的 Rice 会话登记并一次预拨预算。后续领取从 Faucet 独立钱包扣款，领取人登录用于确认入账账号。服务端将返回的 `data.id` 与 `data.credential` 分别配置为 `DEMO_FAUCET_APP_ID` 和 `DEMO_FAUCET_APP_KEY`。线上活动使用 DEMO 资产 `3mzxroabg7i5s`，预算 1,000，每个 Rice 用户 ID 限领一次 10。自建应用使用自己的凭证、预算和受信任的领取人账号绑定。[登记请求、凭证轮换与领取 API](faucet-app-wallet.md)
+[创建测试红包](https://point-demo.xjdao.net/packets)，设置预算、每人金额和日期，在 xjdao 确认拨款后分享链接。每个红包使用独立钱包，按 Rice 用户 ID 限领一次，关闭或到期原路退回余款。
+
+第三方先用所有者会话登记，再把返回的 `wallet_id` 和应用凭证存入服务端。用 `POST /v1/app-wallets/{wallet_id}/transfers` 发放。仅测试站开放。详见[通用转账 API 和验收步骤](faucet-app-wallet.md)及 [OpenAPI](openapi.json)。
 
 ### 稻米积分支付
 
