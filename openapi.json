@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Rice Third-party Point Payments",
-    "version": "2026-11-12",
-    "description": "Rice merchant API. See point-payments.md for authentication, version compatibility and fulfillment verification. The server URL is a test example. The optional payee_account_id response field requires a supporting deployment."
+    "title": "Rice Point Payments and Application Wallets",
+    "version": "2026-12-21",
+    "description": "Rice merchant API. See point-payments.md for authentication, version compatibility and fulfillment verification. The server URL is a test example. The optional payee_account_id response field requires a supporting deployment. App wallet operations require a separate credential."
   },
   "servers": [
     {
@@ -126,6 +126,668 @@
           }
         }
       }
+    },
+    "/api/app-wallets": {
+      "get": {
+        "operationId": "listWallets",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "OwnerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApplicationWallet"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "OwnerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/OpaqueId"
+                        },
+                        "wallet_id": {
+                          "$ref": "#/components/schemas/OpaqueId"
+                        },
+                        "credential": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "wallet_id",
+                        "credential"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "point_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "budget": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "starts_at": {
+                    "type": "integer"
+                  },
+                  "expires_at": {
+                    "type": "integer"
+                  },
+                  "credential_digest": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "name",
+                  "budget",
+                  "point_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-wallets/{wallet_id}/pause": {
+      "post": {
+        "operationId": "pauseWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "OwnerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "active"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OpaqueId"
+            }
+          }
+        ]
+      }
+    },
+    "/api/app-wallets/{wallet_id}/rotate": {
+      "post": {
+        "operationId": "rotateWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "OwnerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "credential": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "credential"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OpaqueId"
+            }
+          }
+        ]
+      }
+    },
+    "/api/app-wallets/{wallet_id}/close": {
+      "post": {
+        "operationId": "closeWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "OwnerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "closed": {
+                          "type": "boolean"
+                        },
+                        "refunded": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "closed",
+                        "refunded"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OpaqueId"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/app-wallets/current": {
+      "get": {
+        "operationId": "currentWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "WalletBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApplicationWallet"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/app-wallets/{wallet_id}/close": {
+      "post": {
+        "operationId": "closeOwnWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "WalletBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "closed": {
+                          "type": "boolean"
+                        },
+                        "refunded": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "closed",
+                        "refunded"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OpaqueId"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/app-wallets/{wallet_id}/transfers": {
+      "post": {
+        "operationId": "transferFromWallet",
+        "servers": [
+          {
+            "url": "https://xjdao.net",
+            "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
+          }
+        ],
+        "security": [
+          {
+            "WalletBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "transaction_id": {
+                          "$ref": "#/components/schemas/OpaqueId"
+                        },
+                        "recipient_id": {
+                          "$ref": "#/components/schemas/OpaqueId"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "transaction_id",
+                        "recipient_id",
+                        "amount"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OpaqueId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipient_id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$"
+                  },
+                  "memo": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "recipient_id",
+                  "amount",
+                  "idempotency_key"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -134,6 +796,14 @@
         "type": "http",
         "scheme": "bearer",
         "description": "App credential obtained from the authenticated developer payment registration page or Rice operator. Server-side secret, distinct from customer login. Owners can reveal encrypted stored credentials again."
+      },
+      "OwnerBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "WalletBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     },
     "schemas": {
@@ -233,6 +903,69 @@
             ]
           }
         }
+      },
+      "ApplicationWallet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "wallet_id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "point_id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "owner_id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "distributed": {
+            "type": "integer"
+          },
+          "refunded": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "starts_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "wallet_id",
+          "point_id",
+          "owner_id",
+          "name",
+          "budget",
+          "distributed",
+          "refunded",
+          "active",
+          "closed",
+          "starts_at",
+          "expires_at"
+        ]
       }
     },
     "responses": {

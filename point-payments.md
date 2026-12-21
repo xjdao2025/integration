@@ -43,7 +43,7 @@
 
 当前一个应用绑定一个积分资产、一个收款钱包和一个返回地址。凭证标识应用，建单请求无需指定这些字段。支付接口采用单收款人和单一整数金额。Point 记账核心的多收款人、公开备注和私有备注能力，目前尚未通过第三方建单接口开放。
 
-付款人须持有所需资产的个人钱包及足够可用余额。DEMO 与稻米是独立资产。登录账号有稻米余额，也需要 DEMO 余额才能购买当前 Demo 商品。付款人不能是订单的收款账号。
+付款人须持有所需资产的个人钱包及足够可用余额。测试商店使用测试站稻米，不能使用生产余额。付款人不能是订单的收款账号。
 
 应用凭证只保存在商户服务端的环境变量或密钥存储中。浏览器使用 Rice 登录会话，在 Rice 收银台确认付款。商户服务端只使用自己的应用凭证。
 
@@ -264,13 +264,13 @@ curl --fail-with-body --silent --show-error \
 
 ## 7. 运行当前 Demo
 
-线上商店已部署在 [point-demo.xjdao.net](https://point-demo.xjdao.net/)，登记的付款返回地址为 `https://point-demo.xjdao.net/return`。可先领 10 DEMO，再用同一 xjdao 账号支付 10 DEMO。领取重试、付款查单和返回结果的逐步验收见[应用钱包接入与端到端验证](faucet-app-wallet.md#从领取到付款返回)。
+线上商店已部署在 [point-demo.xjdao.net](https://point-demo.xjdao.net/)，登记的付款返回地址为 `https://point-demo.xjdao.net/return`。使用 10 测试稻米付款。Faucet 预算耗尽时请使用已有测试余额。领取重试、付款查单和返回结果的逐步验收见[应用钱包接入与端到端验证](faucet-app-wallet.md#从领取到付款返回)。
 
 Demo 是独立的 Node.js 商户应用。以 `https://point-demo.example.org` 为示例域名，浏览器从该域名的根路径打开商店，付款时跳转到 xjdao 收银台，付款后回到商户的 `/return`。商户服务端凭支付应用密钥查单并核对交易结果。[服务端源码](demo/server.mjs)
 
 1. 将实际域名指向 Demo 的反向代理并配置 HTTPS。把该域名的所有路径原样转发至 Demo 服务，保留查询参数。根路径部署时保持 `DEMO_PATH` 为空。
 2. 在 Rice 注册支付应用，登记完整返回地址，例如 `https://point-demo.example.org/return`。将该应用的 `RICE_PAYMENT_KEY` 注入 Demo 服务端。`RICE_URL` 指向 Rice，例如 `https://xjdao.net`。
-3. 使用 Node.js 22+ 运行 `node demo/server.mjs`（默认监听 `127.0.0.1:19500`），或从仓库根目录构建并运行独立容器：
+3. 使用 Node.js 24+ 运行 `node demo/server.mjs`（默认监听 `127.0.0.1:19500`），或从仓库根目录构建并运行独立容器：
 
 ```sh
 docker build -t xjdao-point-demo ./demo

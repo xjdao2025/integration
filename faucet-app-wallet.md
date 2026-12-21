@@ -1,66 +1,91 @@
-# 应用钱包与定额领取
+# 应用钱包转账与打卡红包
 
-适用于有服务端的第三方应用。每个应用使用一个专用业务钱包、一种现有积分资产和独立的服务端凭证。领取规则以应用和稳定 Rice 用户 ID 为单位，终身一次。
+[生产红包](https://point-demo.xjdao.xyz/packets) 使用真实稻米，API 基址为 `https://xjdao.xyz`。[测试红包](https://point-demo.xjdao.net/packets) 对应 `https://xjdao.net`。以下代码使用测试站，两站账号、密钥和资金独立。第三方服务端决定发放条件、金额和去重方式。Rice 校验凭证、用户、余额、有效期和幂等键并入账。收款支付密钥、OAuth 客户端密钥、用户登录令牌和应用钱包密钥各有用途，不可混用。
 
-## 谁授权发放
+## 直接发一个红包
 
-Point Demo Faucet 的所有者是 `jiangplus.web5.xjdao.net`。所有者通过 Rice 会话登记活动，同时同意从自己的 DEMO 默认钱包一次性拨出 1,000 DEMO。此后每笔 10 DEMO 从 Faucet 的独立钱包扣除。按这个预算，最多可向 100 个不同的 Rice 账号各发一次。
+1. 打开[我发出的红包](https://point-demo.xjdao.net/packets)，用 xjdao 登录。填写名称、预算、每人金额、开始和截止日期。金额是正整数，要求整除。例如预算 100，每人 10，共 10 份。
+2. 核对 xjdao 确认页的账号、余额、总额和有效期。确认后从出资人的默认稻米钱包一次性划到独立业务钱包。未确认的草稿不扣款，不能对外领取。若回跳中断，回到“我发出的红包”打开原记录核对，避免重复创建。
+3. 分享红包详情中的领取链接，请勿分享拨款确认地址。拿到链接的人都能参与，需以 xjdao 账号登录并点领取。每个账号每个红包一次，发起人也可领取。链接不验证地理位置或实际出勤。
+4. 从“我发出的红包”打开详情，查看已领份数，展开“关闭红包并退回余款”后确认。关闭不可撤销，系统按关闭时剩余金额原路退回。北京时间开始日 00:00 生效，截止日的次日 00:00 停止新领取。Demo 每分钟检查到期钱包，服务恢复后补试退款，网络异常时到账可能延迟。
 
-| 操作 | 授权依据 | 权限范围 |
-| --- | --- | --- |
-| 登记、预拨预算、轮换凭证或停止活动 | 所有者的 Rice 会话 | 所有者管理自己登记的 Faucet |
-| 向领取人发放积分 | Faucet 服务端出示该应用的凭证 | 仅可按登记的资产、单人额度和预算从本应用钱包发放 |
-| 确认领取人 | 服务端从可信会话或账号绑定取得 Rice 用户 ID | 确定入账账号和去重依据。领取人的登录不授予应用扣款权 |
+## 所有者登记和预算授权
 
-## 所有者登记并拨款
-
-先向所有者在该资产下的默认钱包准备预算。所有者使用自己的 Rice 会话调用一次 POST /api/faucet-apps。线上 Point Demo Faucet 已由 `jiangplus.web5.xjdao.net` 登记。第三方在自己的 Rice 所有者会话中使用下面的请求格式，将名称替换为自己的应用名。
+所有者使用自己的 Rice 登录会话调用下列接口。登记会立即转账，需事先核对金额。不要向第三方交付用户密码或长期会话。应用可以由所有者在自己的受信任环境登记后安全交付钱包凭证。代其他个人账户直接扣款不在此接口范围内。
 
 ```http
-POST /api/faucet-apps HTTP/1.1
+POST /api/app-wallets HTTP/1.1
 Host: xjdao.net
-Authorization: Bearer <owner-session>
+Authorization: Bearer <owner-rice-token>
 Content-Type: application/json
 
-{"name":"Point Demo Faucet","point_id":"3mzxroabg7i5s","budget":1000,"amount":10}
+{"name":"checkin-2026-12","point_id":"rice","budget":100}
 ```
 
-注册、创建独立钱包和从默认钱包拨款在同一数据库事务内完成。成功响应的 data 含 id、wallet_id 和 credential。保存应用 ID 与凭证到服务端密钥存储。将响应字段按下表配置到独立站的 Demo 服务端。
+`point_id` 可填目标资产 ID 或当前稻米别名 `rice`，名称为 1–80 字节。同一所有者和资产下名称唯一。可选 `starts_at`、`expires_at` 使用 Unix 秒，开始含、结束不含。过期后接口拒绝新发放，**第三方服务必须主动调用关闭接口退回余款**。通用钱包无需设置每人金额。
 
-| 登记响应字段 | Demo 配置或用途 |
-| --- | --- |
-| `data.id` | 写入 `DEMO_FAUCET_APP_ID`，作为领取接口路径中的应用 ID |
-| `data.credential` | 写入 `DEMO_FAUCET_APP_KEY`，仅在服务端请求领取接口时作为 Bearer 凭证发送 |
-| `data.wallet_id` | 保存用于核对预拨和发放流水 |
-
-其他应用可自行命名环境变量。其他资产和活动使用自己的 point_id、名称、正整数预算及单人额度。
-
-同一所有者对同一资产重复登记相同名称会返回 409；可先 GET /api/faucet-apps 检查已有应用。若首次响应丢失，通过所有者接口轮换凭证恢复接入。列表包含已发放累计值 distributed。预算用尽后结束活动，即使另外向该钱包转账，已登记的发放上限仍有效。
+成功返回 `{"data":{"id":"<app-id>","wallet_id":"<wallet-id>","credential":"<secret>"}}`。把后两项保存在服务端。路径使用钱包 ID，交易来源字段使用应用 ID。相同名称重复登记返回 409。响应丢失时先查列表，必要时轮换凭证，切勿换名称盲目重试。
 
 ## 第三方服务端发放
 
-服务端从已验证的 xjdao 用户会话取得领取人的 Rice 用户 ID。接入[使用 xjdao 登录](xjdao-oauth-login.md)时可使用 UserInfo 返回的 `sub`，以应用凭证调用下方接口。仅使用 Semi 登录的应用还需建立可信的 Rice 账号绑定。领取接口的 `user_id` 应由服务端决定。
-
 ```http
-POST /v1/faucet-apps/<app_id>/claims
-Authorization: Bearer <app-credential>
+POST /v1/app-wallets/<wallet-id>/transfers HTTP/1.1
+Host: xjdao.net
+Authorization: Bearer <wallet-secret>
 Content-Type: application/json
 
-{"user_id":"<rice-user-id>"}
+{"recipient_id":"<rice-user-id>","amount":10,"idempotency_key":"claim:<rice-user-id>","memo":"打卡奖励"}
 ```
 
-200 响应示例为 `{"data":{"transaction_id":"<tx-id>","amount":10}}`。超时后用原 user_id 重试。并发或重复领取返回原交易；余额扣减、入账、领取记录和累计发放金额一起提交。新账号在预算耗尽时收到 409 budget_exhausted。凭证错误或应用停用返回 401 invalid_credential。积分支付继续使用独立的收款应用凭证。
+- `recipient_id` 是经服务端核实的 Rice 用户 ID。不要信任浏览器传入的收款人、金额或其他平台的 sub。资金进入该用户在此资产下的默认个人钱包。
+- `amount`、`budget` 是 JSON 正整数，最大 9007199254740991。`memo` 为可选私有备注，最多 512 字节。
+- `idempotency_key` 在单个钱包内唯一，1–128 个字符，首字符为英文字母或数字，后续还可用 `:`、`.`、`_`、`-`。红包每人一次用 `claim:<user-id>`，每日签到可用 `day:20261221:<user-id>`。不同键允许向同一用户发放多次。服务端应在请求前保存业务键和参数，重试时保持完全一致。
 
-## 所有者管理
+成功 HTTP 200 返回 `{"data":{"transaction_id":"<tx-id>","recipient_id":"<rice-user-id>","amount":10}}`。对同一钱包重复提交相同参数会返回同一交易，预算耗尽或关闭后仍可用有效凭证恢复原回执。超时或 5xx 用原键和参数重试。同键换收款人、金额或备注返回 409 `idempotency_conflict`，不可换键重发。
 
-使用所有者会话调用 POST /api/faucet-apps/<id>/rotate 立即替换凭证，返回 data.credential；部署服务端密钥后继续使用原应用 ID 和领取记录。POST /api/faucet-apps/<id>/pause 停止该应用的发放。当前版本支持终止活动，尚无恢复接口。
+```js
+async function disburse(userId, amount, businessKey) {
+  const wallet = process.env.DEMO_WALLET_ID
+  const key = process.env.DEMO_WALLET_KEY
+  const r = await fetch('https://xjdao.net/v1/app-wallets/' + encodeURIComponent(wallet) + '/transfers', {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({recipient_id: userId, amount, idempotency_key: businessKey})
+  })
+  const { data, error } = await r.json()
+  if (!r.ok) throw new Error(error || String(r.status))
+  if (!data.transaction_id || data.amount !== amount || data.recipient_id !== userId) throw new Error('回执不匹配')
+  return data
+}
+```
+
+## 管理和退款
+
+| 身份 | 方法与路径 | 用途 |
+| --- | --- | --- |
+| 所有者 | GET /api/app-wallets | 本人钱包列表，不返回凭证 |
+| 所有者 | POST /api/app-wallets/{wallet_id}/rotate | 轮换凭证，旧凭证立即失效 |
+| 所有者 | POST /api/app-wallets/{wallet_id}/pause | 停止新发放，余款仍留在钱包 |
+| 所有者 | POST /api/app-wallets/{wallet_id}/close | 关闭并退回，应用离线时也能通过此接口处理 |
+| 应用 | GET /v1/app-wallets/current | 读取本凭证对应的钱包 ID、budget、distributed、refunded、active、closed 和有效期 |
+| 应用 | POST /v1/app-wallets/{wallet_id}/close | 同一钱包关闭重试返回相同结果 |
+
+管理 POST 发送空 JSON 对象。关闭返回 `{"data":{"closed":true,"refunded":30}}`，不能指定其他退款地址。剩余预算等于 budget − distributed − refunded。凭证可支配该钱包全部未发预算，请隔离不同活动的凭证并按最小预算授权。401 检查密钥和钱包，404 检查所有权，422 检查用户或参数。409 还可能表示未到开始时间、已过期、钱包停用、预算耗尽、资金不足或重复登记。错误体为 `{"error":"budget_exhausted"}` 等。
+
+## Point Demo 实现
+
+参考 [红包服务](demo/packets.mjs) 和 [HTTP 入口](demo/server.mjs)。Node.js 24，除[商店配置](point-payments.md#7-运行当前-demo)外，设置 `PACKET_DB` 到可持久化的私有 SQLite 路径，单实例运行。数据库包含钱包凭证，限制目录权限并加密备份。Docker 挂载 /data。运行 `node --test demo/packets.test.mjs` 测试。
+
+两站各自的 Point Demo 与 xjdao 前端预先配置了独立的专用签名密钥 `DEMO_FAUCET_HANDOFF_KEY` 和固定域名。Demo 为每份草稿生成独立随机凭证，确认页验证草稿签名、所有者与期限，只向 Rice 传递该凭证的 SHA-256 十六进制摘要 `credential_digest`。此时登记响应的 credential 为 null，Demo 用原凭证查询钱包。该确认页和身份回跳仅适用于预配的 Point Demo，第三方使用上文所有者登记方式。
+
+生产站仅开放红包，设置 `RICE_URL=https://xjdao.xyz`、独立的 `PACKET_DB` 和签名密钥，不配置支付凭证。生产前端构建使用 `VITE_POINT_DEMO_ENV=production`。
+
+测试站旧入口 /faucet 使用 `DEMO_WALLET_ID` 和 `DEMO_WALLET_KEY`，每人 10 稻米，当前预算已领完。旧定额接口 /v1/faucet-apps/{id}/claims 仅兼容未切换的历史应用，旧凭证不能调用任意金额转账。迁移时保留钱包和历史回执，切换独立密钥，继续使用原 claim 键。
 
 ## 从领取到付款返回
 
-直接体验已上线的流程只需要一个 xjdao 账号。自建应用可用同一流程验收，将入口、凭证和返回域名换成自己的配置。
-
-1. 打开[积分商店](https://point-demo.xjdao.net/)，点击「领取 10 Demo 积分」，在 [xjdao Faucet](https://point-demo.xjdao.net/faucet) 登录。首次验收选用尚未从该应用领取过的账号，并记下其 DEMO 余额。
-2. 核对领取账号，点击「领取 10 DEMO」。记录交易号，确认钱包增加 10 DEMO。重新打开独立站领取页，用同一账号再点一次。应返回相同交易号，余额仍只增加 10。应用所有者可以用列表接口核对 distributed 只增加了 10。
-3. 点击「返回积分商店」，选择 10 积分纪念卡并点击「前往 Rice 付款」。商店服务端调用 `POST /v1/payment-intents`，保存外部订单号与 Rice 订单 ID 的对应关系，再把浏览器送到响应的 checkout_url。确认收银台里的付款账号就是领取账号，核对资产 DEMO、金额 10 和收款方后确认付款。
-4. 点击「返回应用」。线上返回地址为 `https://point-demo.xjdao.net/return?rice_order_id=<订单ID>`。商店服务端使用 **RICE_PAYMENT_KEY** 调用 `GET /v1/payment-intents/<订单ID>`，核对本地订单、资产、收款钱包、金额、succeeded 状态和交易号。自建商店应显式配置资产和收款钱包校验。验收时确认页面显示「已付款，纪念卡已发放。」及付款交易号；付款账号余额回到领取前的数值。
+1. 创建一个每份 10 稻米的测试红包。将链接交给另一个测试账号，打开后登录并领取，核对到账 10 稻米。
+2. 再次打开原链接，确认交易号不变，余额只增加一次。关闭后核对剩余预算退回。旧活动耗尽时可用已有余额直接从第 3 步验证。
+3. 点击「返回积分商店」，选择 10 稻米纪念卡并点击「前往 Rice 付款」。商店服务端调用 `POST /v1/payment-intents`，保存外部订单号与 Rice 订单 ID 的对应关系，再把浏览器送到响应的 checkout_url。确认收银台里的付款账号就是领取账号，核对资产 稻米、金额 10 和收款方后确认付款。
+4. 点击「返回应用」。线上返回地址为 `https://point-demo.xjdao.net/return?rice_order_id=<订单ID>`。商店服务端使用 **RICE_PAYMENT_KEY** 调用 `GET /v1/payment-intents/<订单ID>`，核对本地订单、资产、收款钱包、金额、succeeded 状态和交易号。收款钱包在登记时核实，接口返回 `payee_account_id` 时再核对该字段。验收时确认页面显示「已付款，纪念卡已发放。」及付款交易号；付款账号余额回到领取前的数值。
 5. 刷新返回页，应看到相同付款交易号；正式商店还应查交付记录，确认只有一次发货。
