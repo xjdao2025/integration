@@ -63,7 +63,7 @@ test('owner confirmation, simulated transfer, replay after restart, close and au
  app.stop();db.close()
 })
 
-test('packet pages preserve same-origin form POSTs and reject foreign origins', async t => {
+for (const live of [true,false]) test((live?'production ':'test ')+'packet pages preserve same-origin form POSTs and reject foreign origins', async t => {
   const {spawn}=await import('node:child_process')
   const {createServer}=await import('node:net')
   const {once}=await import('node:events')
@@ -72,7 +72,7 @@ test('packet pages preserve same-origin form POSTs and reject foreign origins', 
   const port=probe.address().port
   await new Promise(resolve=>probe.close(resolve))
   const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('.',import.meta.url),env:{
-    PORT:String(port),RICE_PAYMENT_KEY:'test',DEMO_FAUCET_HANDOFF_KEY:'local-only',PACKET_DB:':memory:'
+    PORT:String(port),...(live?{RICE_URL:'https://xjdao.xyz'}:{RICE_PAYMENT_KEY:'test'}),DEMO_FAUCET_HANDOFF_KEY:'local-only',PACKET_DB:':memory:'
   }})
   t.after(()=>child.kill())
   const url='http://127.0.0.1:'+port+'/packets'
@@ -83,6 +83,12 @@ test('packet pages preserve same-origin form POSTs and reject foreign origins', 
   }
   assert.equal(response.status,200)
   assert.equal(response.headers.get('referrer-policy'),'same-origin')
+  if(live){
+    assert.match(await response.text(),/真实稻米/)
+    const login=await fetch(url.replace('/packets','/faucet/login?next=/packets'),{redirect:'manual'})
+    assert.equal(new URL(login.headers.get('location')).origin,'https://xjdao.xyz')
+    assert.equal((await fetch(url.replace('/packets','/buy/example'),{method:'POST'})).status,404)
+  }
   const denied=await fetch(url,{method:'POST',headers:{origin:'https://other.invalid'}})
   assert.equal(denied.status,403)
 })

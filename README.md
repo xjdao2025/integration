@@ -1,5 +1,7 @@
 # xjdao 第三方应用接入
 
+[生产站打卡红包](https://point-demo.xjdao.xyz/packets) 使用真实稻米。联调请使用[测试站](https://point-demo.xjdao.net/packets)。
+
 按需选择登录、文章分享、积分收款或发放。需要组合接入时，请先查看[接入顺序与配置清单](INDEX.md)。
 
 | 目标 | 接入指南 |

@@ -1,6 +1,6 @@
 # 应用钱包转账与打卡红包
 
-通用钱包接口当前只部署在 **https://xjdao.net**。使用测试稻米，生产站未开放。第三方服务端决定发放条件、金额和去重方式。Rice 校验凭证、用户、余额、有效期和幂等键并入账。收款支付密钥、OAuth 客户端密钥、用户登录令牌和应用钱包密钥各有用途，不可混用。
+[生产红包](https://point-demo.xjdao.xyz/packets) 使用真实稻米，API 基址为 `https://xjdao.xyz`。[测试红包](https://point-demo.xjdao.net/packets) 对应 `https://xjdao.net`。以下代码使用测试站，两站账号、密钥和资金独立。第三方服务端决定发放条件、金额和去重方式。Rice 校验凭证、用户、余额、有效期和幂等键并入账。收款支付密钥、OAuth 客户端密钥、用户登录令牌和应用钱包密钥各有用途，不可混用。
 
 ## 直接发一个红包
 
@@ -76,9 +76,11 @@ async function disburse(userId, amount, businessKey) {
 
 参考 [红包服务](demo/packets.mjs) 和 [HTTP 入口](demo/server.mjs)。Node.js 24，除[商店配置](point-payments.md#7-运行当前-demo)外，设置 `PACKET_DB` 到可持久化的私有 SQLite 路径，单实例运行。数据库包含钱包凭证，限制目录权限并加密备份。Docker 挂载 /data。运行 `node --test demo/packets.test.mjs` 测试。
 
-Point Demo 与 xjdao 测试站预先配置了专用签名密钥 `DEMO_FAUCET_HANDOFF_KEY` 和固定域名。Demo 为每份草稿生成独立随机凭证，确认页验证草稿签名、所有者与期限，只向 Rice 传递该凭证的 SHA-256 十六进制摘要 `credential_digest`。此时登记响应的 credential 为 null，Demo 用原凭证查询钱包。该确认页和身份回跳仅适用于预配的 Point Demo，第三方使用上文所有者登记方式。
+两站各自的 Point Demo 与 xjdao 前端预先配置了独立的专用签名密钥 `DEMO_FAUCET_HANDOFF_KEY` 和固定域名。Demo 为每份草稿生成独立随机凭证，确认页验证草稿签名、所有者与期限，只向 Rice 传递该凭证的 SHA-256 十六进制摘要 `credential_digest`。此时登记响应的 credential 为 null，Demo 用原凭证查询钱包。该确认页和身份回跳仅适用于预配的 Point Demo，第三方使用上文所有者登记方式。
 
-旧入口 /faucet 使用 `DEMO_WALLET_ID` 和 `DEMO_WALLET_KEY`，每人 10 稻米，当前预算已领完。旧定额接口 /v1/faucet-apps/{id}/claims 仅兼容未切换的历史应用，旧凭证不能调用任意金额转账。迁移时保留钱包和历史回执，切换独立密钥，继续使用原 claim 键。
+生产站仅开放红包，设置 `RICE_URL=https://xjdao.xyz`、独立的 `PACKET_DB` 和签名密钥，不配置支付凭证。生产前端构建使用 `VITE_POINT_DEMO_ENV=production`。
+
+测试站旧入口 /faucet 使用 `DEMO_WALLET_ID` 和 `DEMO_WALLET_KEY`，每人 10 稻米，当前预算已领完。旧定额接口 /v1/faucet-apps/{id}/claims 仅兼容未切换的历史应用，旧凭证不能调用任意金额转账。迁移时保留钱包和历史回执，切换独立密钥，继续使用原 claim 键。
 
 ## 从领取到付款返回
 

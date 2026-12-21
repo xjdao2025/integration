@@ -3,7 +3,7 @@
   "info": {
     "title": "Rice Point Payments and Application Wallets",
     "version": "2026-12-21",
-    "description": "Rice merchant API. See point-payments.md for authentication, version compatibility and fulfillment verification. The server URL is a test example. The optional payee_account_id response field requires a supporting deployment. App wallet operations are test-only and require a separate credential."
+    "description": "Rice merchant API. See point-payments.md for authentication, version compatibility and fulfillment verification. The server URL is a test example. The optional payee_account_id response field requires a supporting deployment. App wallet operations require a separate credential."
   },
   "servers": [
     {
@@ -134,6 +134,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -189,6 +193,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -300,6 +308,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -372,6 +384,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -444,6 +460,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -520,6 +540,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -574,6 +598,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [
@@ -650,6 +678,10 @@
           {
             "url": "https://xjdao.net",
             "description": "Test environment"
+          },
+          {
+            "url": "https://xjdao.xyz",
+            "description": "Production (real Rice)"
           }
         ],
         "security": [

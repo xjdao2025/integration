@@ -7,7 +7,8 @@ import { randomUUID, randomBytes, createHmac, timingSafeEqual } from 'node:crypt
 const base = new URL(process.env.RICE_URL || 'https://xjdao.net')
 if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw new Error('RICE_URL must be an HTTP(S) origin without credentials')
 const credential = process.env.RICE_PAYMENT_KEY
-if (!credential) throw new Error('Set RICE_PAYMENT_KEY to the registered app credential')
+const live = base.origin === 'https://xjdao.xyz'
+if (!live && !credential) throw new Error('Set RICE_PAYMENT_KEY to the registered app credential')
 const expectedPoint = process.env.RICE_POINT_ID
 const expectedPayee = process.env.RICE_PAYEE_ACCOUNT_ID
 for (const value of [expectedPoint, expectedPayee]) {
@@ -28,7 +29,8 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({
 const faucetWallet = process.env.DEMO_WALLET_ID
 const faucetKey = process.env.DEMO_WALLET_KEY
 const handoffKey = process.env.DEMO_FAUCET_HANDOFF_KEY
-const siteOrigin = 'https://point-demo.xjdao.net'
+if (live && (!handoffKey || !process.env.PACKET_DB || credential)) throw new Error('Production requires isolated packet configuration')
+const siteOrigin = live ? 'https://point-demo.xjdao.xyz' : 'https://point-demo.xjdao.net'
 const cookie = (name, value, seconds) => `__Host-${name}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`
 function readCookie(req, name) {
   return (req.headers.cookie || '').split('; ').find(part => part.startsWith('__Host-' + name + '='))?.split('=')[1]
@@ -43,7 +45,7 @@ function verify(purpose, value) {
   const data = JSON.parse(Buffer.from(parts[0], 'base64url').toString())
   return data.exp > Date.now() && /^[2-7a-z]{13}$/.test(data.id) ? data : null
 }
-const validNext = path => /^\/packets(?:\/[a-f0-9]{32})?$/.test(path||'') ? path : '/faucet'
+const validNext = path => /^\/packets(?:\/[a-f0-9]{32})?$/.test(path||'') ? path : (live ? '/packets' : '/faucet')
 async function faucet(req, res, path) {
   if (!handoffKey) return page(res, 503, '<p>领取暂未开放。</p>')
   if (req.method === 'GET' && path === '/faucet/login') {
@@ -105,7 +107,7 @@ function page(res, status, content) {
     'cache-control': 'no-store',
     'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self' ${base.origin}; frame-ancestors 'none'`,
   })
-  res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>打卡红包 · 积分商店</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f2e8;color:#40271c;font:16px/1.6 system-ui,sans-serif}main{width:min(94%,480px);margin:24px auto;padding:24px;background:#fffdf8;border-radius:24px;border-top:7px solid #b93827;box-shadow:0 14px 50px #57220110;overflow-wrap:anywhere}h1{font-size:13px;letter-spacing:.14em;color:#ad392a}h2{font-size:28px;line-height:1.3;margin:16px 0}p,label{font-size:14px;color:#76574a}a,summary{color:#a33422}[hidden]{display:none}button,.cta{display:block;border:none;width:100%;padding:14px;border-radius:14px;background:#b63725;color:white;font:bold 16px system-ui;text-align:center;text-decoration:none;cursor:pointer}input,textarea{display:block;min-width:0;width:100%;padding:12px 8px;font:16px system-ui;color:#372217;background:#fff;border:1px solid #e4d6c7;border-radius:10px;margin:6px 0 15px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;min-width:0}.row{display:block;padding:12px 0;border-top:1px solid #eee1d3;text-decoration:none}.row b{float:right}.amount{font:bold 48px system-ui;color:#ac2e1e}.amount small{font-size:16px}.seal{float:right;background:#b83222;color:#ffe3a2;padding:10px 16px;border-radius:50%;font:bold 20px/1.5 serif}progress{width:100%;accent-color:#ae3827}details{margin-top:16px}summary{cursor:pointer}</style><main><h1>乡建 DAO · 积分商店</h1>' + content + '</main></html>')
+  res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>打卡红包 · 积分商店</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f2e8;color:#40271c;font:16px/1.6 system-ui,sans-serif}main{width:min(94%,480px);margin:24px auto;padding:24px;background:#fffdf8;border-radius:24px;border-top:7px solid #b93827;box-shadow:0 14px 50px #57220110;overflow-wrap:anywhere}h1{font-size:13px;letter-spacing:.14em;color:#ad392a}h2{font-size:28px;line-height:1.3;margin:16px 0}p,label{font-size:14px;color:#76574a}a,summary{color:#a33422}[hidden]{display:none}button,.cta{display:block;border:none;width:100%;padding:14px;border-radius:14px;background:#b63725;color:white;font:bold 16px system-ui;text-align:center;text-decoration:none;cursor:pointer}input,textarea{display:block;min-width:0;width:100%;padding:12px 8px;font:16px system-ui;color:#372217;background:#fff;border:1px solid #e4d6c7;border-radius:10px;margin:6px 0 15px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;min-width:0}.row{display:block;padding:12px 0;border-top:1px solid #eee1d3;text-decoration:none}.row b{float:right}.amount{font:bold 48px system-ui;color:#ac2e1e}.amount small{font-size:16px}.seal{float:right;background:#b83222;color:#ffe3a2;padding:10px 16px;border-radius:50%;font:bold 20px/1.5 serif}progress{width:100%;accent-color:#ae3827}details{margin-top:16px}summary{cursor:pointer}</style><main><h1>乡建 DAO · ' + (live ? '生产站 · 使用真实稻米' : '积分商店') + '</h1>' + content + '</main></html>')
 }
 
 const loginUi = { prefix, cookie, readCookie, escape, page }
@@ -124,6 +126,14 @@ createServer(async (req, res) => {
     if (url.pathname==='/packets'||url.pathname.startsWith('/packets/')) {
       if(!packetApp)return page(res,503,'红包功能暂未开放')
       return await packetApp.handler(req,res,url.pathname,verify('session',readCookie(req,'demo-user')))
+    }
+    if (live) {
+      if (url.pathname === '/faucet/login' || url.pathname === '/faucet/callback') return await faucet(req,res,url.pathname)
+      if (req.method === 'GET' && ['/', '/faucet'].includes(url.pathname)) {
+        res.writeHead(303, {location:'/packets','cache-control':'no-store'})
+        return res.end()
+      }
+      return page(res,404,'<a href="/packets">返回打卡红包</a>')
     }
     if (url.pathname.startsWith('/auth/xjdao/')) return await xjdao.handle(req, res, url)
     if (url.pathname.startsWith('/auth/semi/')) return await semi.handle(req, res, url)

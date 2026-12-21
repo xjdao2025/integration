@@ -1,5 +1,7 @@
 # 第三方应用接入索引
 
+[生产站打卡红包](https://point-demo.xjdao.xyz/packets) 使用真实稻米。联调请使用[测试站](https://point-demo.xjdao.net/packets)。
+
 面向需要接入 xjdao 或 Semi 登录、乡建文章分享、积分支付或 应用钱包转账的第三方应用及开发 Agent。各项能力可独立接入。若同一应用同时接入登录和支付，建议先完成自己的账号会话与订单归属，再接支付。文章分享可以并行。
 
 **体验线上 Demo**：从[商店](https://point-demo.xjdao.net/)进入[领取页](https://point-demo.xjdao.net/faucet)，预算充足时可领 10 测试稻米，也可用已有测试余额支付 10 稻米。[领取、重复领取及付款回跳验收步骤](faucet-app-wallet.md#从领取到付款返回)
@@ -42,7 +44,7 @@ Point Demo 已接入独立 Semi OAuth 客户端，使用 `openid profile`，回�
 
 [创建测试红包](https://point-demo.xjdao.net/packets)，设置预算、每人金额和日期，在 xjdao 确认拨款后分享链接。每个红包使用独立钱包，按 Rice 用户 ID 限领一次，关闭或到期原路退回余款。
 
-第三方先用所有者会话登记，再把返回的 `wallet_id` 和应用凭证存入服务端。用 `POST /v1/app-wallets/{wallet_id}/transfers` 发放。仅测试站开放。详见[通用转账 API 和验收步骤](faucet-app-wallet.md)及 [OpenAPI](openapi.json)。
+第三方先用所有者会话登记，再把返回的 `wallet_id` 和应用凭证存入服务端。用 `POST /v1/app-wallets/{wallet_id}/transfers` 发放。生产站和测试站独立。详见[通用转账 API 和验收步骤](faucet-app-wallet.md)及 [OpenAPI](openapi.json)。
 
 ### 稻米积分支付
 

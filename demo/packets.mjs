@@ -69,7 +69,7 @@ export function packets({file,request,page,escape:e,sign,origin,base}) {
     const raw=Buffer.from(JSON.stringify({id,owner,title,total,each,start,end,digest:digest(p.secret),exp:Date.now()+600000})).toString('base64url')
     return base.origin+'/packet-confirm?ticket='+raw+'.'+sign('packet',raw)
   }
-  const back='<p><a href="/packets">我的红包</a> · <a href="/">积分商店</a></p>'
+  const back='<p><a href="/packets">我的红包</a></p>' + (base.origin === "https://xjdao.xyz" ? '' : '<a href="/">积分商店</a>')
   const fail=(res,text)=>page(res,400,'<h2>'+text+'</h2>'+back)
   const handler=async(req,res,path,user)=>{
     const post=req.method==='POST'
