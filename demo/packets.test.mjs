@@ -18,7 +18,7 @@ test('owner confirmation, simulated transfer, replay after restart, close and au
  const origin='https://point-demo.xjdao.net',owner={id:'owner',handle:'owner'}, guest={id:'guest',handle:'guest'}
  const id='a'.repeat(32),path='/packets/'+id,base=new URL('https://xjdao.net')
  const ledger=new Map()
- const config={file,origin,base,sign:()=> 'signature',page:(r,status,html)=>Object.assign(r,{status,html}),escape:String,
+ const config={file,origin,base,profile:async(_,id)=>id===guest.id?guest:({...owner,nickname:'发放者'}),sign:()=> 'signature',page:(r,status,html)=>Object.assign(r,{status,html}),escape:String,
  request:async(url,body,key)=>{
     const a=ledger.get(key)
     assert.ok(a)
@@ -47,6 +47,7 @@ test('owner confirmation, simulated transfer, replay after restart, close and au
  ledger.set(p.secret,a)
  assert.ok((await run(owner,path)).html.includes(origin+path))
  assert.ok((await run(null,path)).html.includes('next='))
+ assert.match((await run(null,path+'/records')).html,/暂无领取记录/)
  assert.equal((await run(guest,path+'/close','')).status,403)
  assert.equal((await run(guest,path+'/claim','','https://other.invalid')).status,403)
  assert.equal((await run(guest,path+'/claim','each=1000')).status,303)
@@ -56,6 +57,24 @@ test('owner confirmation, simulated transfer, replay after restart, close and au
  assert.match((await run(guest,path)).html,/已领取 5 稻米/)
  await run(owner,path+'/close','')
  assert.equal(a.refunded,15)
+ const closed=(await run(null,path)).html
+ assert.match(closed,/发放人 · <strong>发放者 @owner/)
+ assert.match(closed,/已关闭/)
+ assert.ok(closed.includes(path+'/records'))
+ const records=(await run(null,path+'/records')).html
+ assert.match(records,/g\*\*\*/)
+ assert.match(records,/共 5 稻米/)
+ assert.doesNotMatch(records,/guest|tx1/)
+ assert.match((await run(owner,path+'/records')).html,/@guest/)
+ assert.match((await run(guest,path+'/records')).html,/（我）/)
+ assert.equal((await run(null,path+'/records/2')).status,404)
+ assert.equal((await run(owner,path+'/records','')).status,404)
+ assert.match(closed,/无法继续领取/)
+ assert.doesNotMatch(closed,/使用 xjdao 登录|打卡领取/)
+ assert.match((await run(guest,path)).html,/已领取 5 稻米/)
+ app.stop()
+ app=packets({...config,profile:async()=>{throw Error('offline')}})
+ assert.match((await run(null,path)).html,/公开资料暂不可用/)
  db.prepare('UPDATE packets SET closed=0,end=1,refund=0').run()
  a.closed=false;a.expires_at=1;a.refunded=0
  await app.sweep()
@@ -83,8 +102,8 @@ for (const live of [true,false]) test((live?'production ':'test ')+'packet pages
   }
   assert.equal(response.status,200)
   assert.equal(response.headers.get('referrer-policy'),'same-origin')
+  assert.match(await response.text(),/<h1>乡建 DAO · 稻米红包<\/h1>/)
   if(live){
-    assert.match(await response.text(),/真实稻米/)
     const login=await fetch(url.replace('/packets','/faucet/login?next=/packets'),{redirect:'manual'})
     assert.equal(new URL(login.headers.get('location')).origin,'https://xjdao.xyz')
     assert.equal((await fetch(url.replace('/packets','/buy/example'),{method:'POST'})).status,404)

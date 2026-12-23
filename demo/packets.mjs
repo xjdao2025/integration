@@ -29,7 +29,13 @@ export function store(file) {
     CREATE TABLE IF NOT EXISTS receipts(packet TEXT,user TEXT,tx TEXT UNIQUE,PRIMARY KEY(packet,user));`)
   return db
 }
-export function packets({file,request,page,escape:e,sign,origin,base}) {
+async function publicProfile(base,id) {
+  const response=await fetch(new URL('/api/users/'+encodeURIComponent(id)+'/profile',base),{
+    redirect:'error',signal:AbortSignal.timeout(2500)
+  })
+  if(response.ok)return (await response.json()).data
+}
+export function packets({file,request,page,escape:e,sign,origin,base,profile=publicProfile}) {
   const db=store(file)
   const read=id=>db.prepare('SELECT * FROM packets WHERE id=?').get(id)
   const receipt=(id,user)=>db.prepare('SELECT tx FROM receipts WHERE packet=? AND user=?').get(id,user)
@@ -103,9 +109,10 @@ export function packets({file,request,page,escape:e,sign,origin,base}) {
       <button>下一步 · 去 xjdao 确认拨款</button></form>
       <h3>我发出的红包</h3>${rows.map(p=>'<a class="row" href="/packets/'+p.id+'">'+e(p.title)+' · '+p.total+' 稻米 <b>'+label(p)+'</b></a>').join('')||'还没有红包'}`+back)
     }
-    const m=/^\/packets\/([a-f0-9]{32})(?:\/(claim|close))?$/.exec(path)
+    const m=/^\/packets\/([a-f0-9]{32})(?:\/(claim|close|records)(?:\/([1-9][0-9]{0,6}))?)?$/.exec(path)
     let p=m && read(m[1])
-    if(!p || post!==!!m[2])return page(res,404,'红包不存在'+back)
+    const records=m?.[2]==='records'
+    if(!p || (m[3] && !records) || post!==Boolean(m[2] && !records))return page(res,404,'红包不存在'+back)
     const owner=user?.id===p.owner, url=root+'/'+p.id
     if(post && (!user || (m[2]==='close'&&!owner)))return page(res,403,'请使用正确的账号登录。'+login(url))
     if(!p.wallet && !owner)return page(res,404,'红包尚未开放'+back)
@@ -122,17 +129,45 @@ export function packets({file,request,page,escape:e,sign,origin,base}) {
       }
       return redirect(res,url)
     }
+    if(records){
+      const number=Number(m[3] || 1),offset=(number-1)*10
+      const rows=db.prepare('SELECT user FROM receipts WHERE packet=? ORDER BY rowid LIMIT 11 OFFSET ?').all(p.id,offset)
+      if(offset && !rows.length)return page(res,404,'没有这一页'+back)
+      const items=await Promise.all(rows.slice(0,10).map(async ({user:id},index)=>{
+        const info=await profile(base,id).catch(()=>null)
+        const valid=info?.id===id && info.handle
+        const full=owner || user?.id===id
+        const display=valid ? (full ? (info.nickname || '')+' @'+info.handle :
+          Array.from(info.nickname || info.handle)[0]+'***') : '领取者'
+        return '<div class="claim-row"><span>'+(offset+index+1)+'. '+e(display)+(user?.id===id?'（我）':'')+'</span><b>'+p.each+' 稻米</b></div>'
+      }))
+      const link=n=>url+'/records/'+n
+      return page(res,200,`<a href="${url}">← 返回红包</a><h2>领取记录</h2>
+        <strong>${e(p.title)} · ${label(p)}</strong>
+        <p>已领取 ${p.paid/p.each} / ${p.total/p.each} 份 · 共 ${p.paid} 稻米</p>
+        ${items.join('') || (p.paid?'领取明细同步中':'暂无领取记录')}
+        <p>${offset?'<a href="'+link(number-1)+'">上一页</a> · ':''}第 ${number} 页${rows.length>10?' · <a href="'+link(number+1)+'">下一页</a>':''}</p>
+        ${owner?'':'<p>其他领取人的账号已隐藏。</p>'}`)
+    }
     const got=user && receipt(p.id,user.id)
     const share=origin+url
-    let content=`<div class="seal">稻</div><h2>${e(p.title)}</h2><p>${label(p)} · 每个账号限领一次</p>
+    const sender=await profile(base,p.owner).catch(()=>null)
+    const handle=sender?.id===p.owner && sender.handle ? sender.handle : owner && user.handle
+    const nickname=sender?.id===p.owner && sender.nickname
+    const name=handle ? (nickname ? e(nickname)+' ' : '')+'@'+e(handle) : '公开资料暂不可用'
+    const status=label(p)
+    const ended=p.closed || now()>=p.end || p.paid>=p.total
+    let content=`<div class="seal">稻</div><h2>${e(p.title)} <span class="packet-state${ended?' ended':''}">${status}</span></h2>
+      <p>发放人 · <strong>${name}</strong></p>
+      <p>${ended?'该红包已结束，无法继续领取。':'每个账号限领一次'}</p>
       <div class="amount">${p.each} <small>稻米 / 人</small></div>
-      <p>已领取 ${p.paid/p.each} / ${p.total/p.each} 份</p>
+      <p>已领取 ${p.paid/p.each} / ${p.total/p.each} 份 · <a href="${url}/records">领取记录 →</a></p>
       <progress max="${p.total}" value="${p.paid}"></progress>
       <p>${date(p.start)} 至 ${date(p.end-1)}（北京时间）</p>`
     if(user)content+='<p>当前账号 @'+e(user.handle)+'</p>'
     if(got)content+='<h3>已领取 '+p.each+' 稻米</h3><p>交易编号 '+e(got.tx)+'</p>'
-    else if(label(p)==='领取中')content+=user?'<form method="post" action="'+url+'/claim"><button>打卡领取 '+p.each+' 稻米</button></form>':login(url)
-    else if(!user)content+=login(url)
+    else if(status==='领取中')content+=user?'<form method="post" action="'+url+'/claim"><button>打卡领取 '+p.each+' 稻米</button></form>':login(url)
+    else if(!user && !ended)content+=login(url)
     if(owner) {
       if(!p.wallet && now()<p.end)content+='<a class="cta" href="'+fundLink(p)+'">继续确认拨款</a>'
       if(p.wallet && !p.closed)content+='<label>领取链接<input id="packet-link" readonly value="'+share+'"></label><div class="pair"><button id="packet-copy">复制链接</button><button hidden id="packet-share">分享红包</button></div><p role="status" id="packet-notice"></p><script src="/share.js" defer></script><details><summary>关闭红包并退回余款</summary><p>关闭后不能再领取，当前剩余 '+(p.total-p.paid)+' 稻米，按关闭时余额退回。</p><form method="post" action="'+url+'/close"><button>确认关闭并退款</button></form></details>'
