@@ -101,13 +101,14 @@ async function rice(path, body, key = credential) {
 }
 
 function page(res, status, content) {
+  const title=live || res.packetPage ? '稻米红包' : '积分商店'
   res.writeHead(status, {
     'content-type': 'text/html; charset=utf-8',
     'referrer-policy':'same-origin',
     'cache-control': 'no-store',
     'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self' ${base.origin}; frame-ancestors 'none'`,
   })
-  res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>打卡红包 · 积分商店</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f2e8;color:#40271c;font:16px/1.6 system-ui,sans-serif}main{width:min(94%,480px);margin:24px auto;padding:24px;background:#fffdf8;border-radius:24px;border-top:7px solid #b93827;box-shadow:0 14px 50px #57220110;overflow-wrap:anywhere}h1{font-size:13px;letter-spacing:.14em;color:#ad392a}h2{font-size:28px;line-height:1.3;margin:16px 0}p,label{font-size:14px;color:#76574a}a,summary{color:#a33422}[hidden]{display:none}button,.cta{display:block;border:none;width:100%;padding:14px;border-radius:14px;background:#b63725;color:white;font:bold 16px system-ui;text-align:center;text-decoration:none;cursor:pointer}input,textarea{display:block;min-width:0;width:100%;padding:12px 8px;font:16px system-ui;color:#372217;background:#fff;border:1px solid #e4d6c7;border-radius:10px;margin:6px 0 15px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;min-width:0}.row{display:block;padding:12px 0;border-top:1px solid #eee1d3;text-decoration:none}.row b{float:right}.amount{font:bold 48px system-ui;color:#ac2e1e}.amount small{font-size:16px}.seal{float:right;background:#b83222;color:#ffe3a2;padding:10px 16px;border-radius:50%;font:bold 20px/1.5 serif}progress{width:100%;accent-color:#ae3827}details{margin-top:16px}summary{cursor:pointer}</style><main><h1>乡建 DAO · ' + (live ? '生产站 · 使用真实稻米' : '积分商店') + '</h1>' + content + '</main></html>')
+  res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>乡建 DAO · ' + title + '</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f2e8;color:#40271c;font:16px/1.6 system-ui,sans-serif}main{width:min(94%,480px);margin:24px auto;padding:24px;background:#fffdf8;border-radius:24px;border-top:7px solid #b93827;box-shadow:0 14px 50px #57220110;overflow-wrap:anywhere}h1{font-size:13px;letter-spacing:.14em;color:#ad392a}.packet-state{display:inline-block;vertical-align:middle;font-size:14px;border-radius:99px;padding:4px 12px;color:#16563c;background:#def3e5}.packet-state.ended{color:#7b2f24;background:#fbe3db}h2{font-size:28px;line-height:1.3;margin:16px 0}p,label{font-size:14px;color:#76574a}a,summary{color:#a33422}[hidden]{display:none}button,.cta{display:block;border:none;width:100%;padding:14px;border-radius:14px;background:#b63725;color:white;font:bold 16px system-ui;text-align:center;text-decoration:none;cursor:pointer}input,textarea{display:block;min-width:0;width:100%;padding:12px 8px;font:16px system-ui;color:#372217;background:#fff;border:1px solid #e4d6c7;border-radius:10px;margin:6px 0 15px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;min-width:0}.row{display:block;padding:12px 0;border-top:1px solid #eee1d3;text-decoration:none}.claim-row{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #eee1d3}.claim-row b{white-space:nowrap;color:#ad392a}.row b{float:right}.amount{font:bold 48px system-ui;color:#ac2e1e}.amount small{font-size:16px}.seal{float:right;background:#b83222;color:#ffe3a2;padding:10px 16px;border-radius:50%;font:bold 20px/1.5 serif}progress{width:100%;accent-color:#ae3827}details{margin-top:16px}summary{cursor:pointer}</style><main><h1>乡建 DAO · ' + title + '</h1>' + content + '</main></html>')
 }
 
 const loginUi = { prefix, cookie, readCookie, escape, page }
@@ -124,6 +125,7 @@ createServer(async (req, res) => {
       return res.end(readFileSync(new URL('./share.js',import.meta.url)))
     }
     if (url.pathname==='/packets'||url.pathname.startsWith('/packets/')) {
+      res.packetPage=true
       if(!packetApp)return page(res,503,'红包功能暂未开放')
       return await packetApp.handler(req,res,url.pathname,verify('session',readCookie(req,'demo-user')))
     }
